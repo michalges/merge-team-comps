@@ -3,12 +3,14 @@
 import { Share2 } from "lucide-react";
 import Image from "next/image";
 
+import { OrbBadge } from "@/components/orb-badge";
 import { TroopInfoCard } from "@/components/troop-info-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ImageBadge } from "@/components/ui/image-badge";
 import { useFilters } from "@/hooks/use-filters";
 import { CombinationWithRelations } from "@/types";
+import { getTraitActivation } from "@/utils/getTraitsActivation";
 
 import { ShareCombinationDialog } from "./share-combination-dialog";
 import { TraitItem } from "./trait-item";
@@ -75,7 +77,10 @@ function Troops({ combination }: { combination: CombinationWithRelations }) {
       {combination.troops?.map((troop) => {
         return (
           <TroopInfoCard key={troop.simplifiedName} troop={troop} asChild>
-            <div className="shrink basis-16">
+            <div className="relative shrink basis-16">
+              {troop.orbOnly && (
+                <OrbBadge className="absolute -top-1 -right-1 z-10" />
+              )}
               {troop.imageUrl ? (
                 <Image
                   src={troop.imageUrl}
@@ -96,32 +101,18 @@ function Troops({ combination }: { combination: CombinationWithRelations }) {
 }
 
 function Traits({ combination }: { combination: CombinationWithRelations }) {
-  const weights = [
-    { value: 4, max: 4 },
-    { value: 2, max: 2 },
-    { value: 3, max: 4 },
-    { value: 2, max: 4 },
-    { value: 1, max: 4 },
-    { value: 1, max: 2 },
-    { value: 0, max: 4 },
-    { value: 0, max: 2 },
-  ];
+  // Maxed traits first, then by trait count, then traits with more tiers
+  function isMaxed(trait: { traitCount: number; maxCount: number }) {
+    return (
+      getTraitActivation(trait.traitCount, trait.maxCount).label === "Maxed"
+    );
+  }
 
   const traits = (combination.traits ? [...combination.traits] : []).sort(
-    (a, b) => {
-      const indexA = weights.findIndex(
-        (weight) => weight.value === a.traitCount && weight.max === a.maxCount,
-      );
-
-      const indexB = weights.findIndex(
-        (weight) => weight.value === b.traitCount && weight.max === b.maxCount,
-      );
-
-      const rankA = indexA === -1 ? Infinity : indexA;
-      const rankB = indexB === -1 ? Infinity : indexB;
-
-      return rankA - rankB;
-    },
+    (a, b) =>
+      Number(isMaxed(b)) - Number(isMaxed(a)) ||
+      b.traitCount - a.traitCount ||
+      b.maxCount - a.maxCount,
   );
 
   return (

@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 
 import { TroopWithTraits } from "@/types";
 
+import { OrbBadge } from "./orb-badge";
 import { ImageBadge } from "./ui/image-badge";
 import { InfoCard, InfoCardContent, InfoCardTrigger } from "./ui/info-card";
 
@@ -40,6 +41,12 @@ export function TroopInfoCard({
           </div>
           <p className="font-bold">{troop.name}</p>
           <p className="text-muted-foreground text-xs">{troop.description}</p>
+          {troop.orbOnly && (
+            <p className="text-muted-foreground flex items-center gap-1 text-xs">
+              <OrbBadge withLabel />
+              <span>Not in the normal shop, unlocked with orbs</span>
+            </p>
+          )}
         </div>
       </InfoCardContent>
     </InfoCard>

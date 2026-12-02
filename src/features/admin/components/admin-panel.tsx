@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { OrbBadge } from "@/components/orb-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trait, TroopWithTraits } from "@/types";
@@ -79,8 +80,9 @@ export function AdminPanel({
                   key={troop.id}
                   className="flex items-center justify-between rounded-lg border p-2"
                 >
-                  <div>
+                  <div className="flex items-center gap-2">
                     <span className="font-semibold">{troop.name}</span>
+                    {troop.orbOnly && <OrbBadge withLabel />}
                   </div>
                   <div className="flex gap-2">
                     <TroopDialog troop={troop} allTraits={initialTraits}>

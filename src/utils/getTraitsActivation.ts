@@ -1,21 +1,33 @@
 import { TraitActivation } from "@/types";
 
+/**
+ * Trait breakpoints, e.g. maxCount 2 -> [2], 4 -> [2, 4], 6 -> [2, 4, 6].
+ */
+export function getTraitBreakpoints(maxCount: number): number[] {
+  const breakpoints: number[] = [];
+  for (let count = 2; count < maxCount; count += 2) {
+    breakpoints.push(count);
+  }
+  breakpoints.push(Math.max(maxCount, 1));
+  return breakpoints;
+}
+
 export function getTraitsActivation(
   maxCount: number,
 ): { value: number; label: TraitActivation }[] {
-  if (maxCount === 2) {
-    return [
-      { value: 0, label: "Banned" },
-      { value: 1, label: "Inactive" },
-      { value: 2, label: "Maxed" },
-    ];
-  }
+  const breakpoints = getTraitBreakpoints(maxCount);
 
   return [
-    { value: 0, label: "Banned" },
-    { value: 1, label: "Inactive" },
-    { value: 2, label: "Active" },
-    { value: 4, label: "Maxed" },
+    { value: 0, label: "Banned" as TraitActivation },
+    ...(breakpoints[0] > 1
+      ? [{ value: 1, label: "Inactive" as TraitActivation }]
+      : []),
+    ...breakpoints.map((value, index) => ({
+      value,
+      label: (index === breakpoints.length - 1
+        ? "Maxed"
+        : "Active") as TraitActivation,
+    })),
   ];
 }
 

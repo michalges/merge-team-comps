@@ -13,11 +13,16 @@ export type CombinationWithRelations = Combination & {
 };
 
 export type RequiredTrait = { id: number; count: number };
+/** A trait added from outside the team (ruler, emblem, dummy); can stack */
+export type BonusTrait = { id: number; count: number };
 export interface Filters {
   teamSize: number;
   minActive2Traits: number | null;
   minActive4Traits: number | null;
-  bonusTraits: number[];
+  minActive6Traits: number | null;
+  /** Max. number of orb-only troops in a comp, null = no limit */
+  maxOrbTroops: number | null;
+  bonusTraits: BonusTrait[];
   requiredTraits: RequiredTrait[];
   requiredTroops: number[];
   bannedTroops: number[];

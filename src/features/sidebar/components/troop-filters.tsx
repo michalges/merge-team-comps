@@ -16,7 +16,7 @@ export function TroopFilters({ troops }: { troops: TroopWithTraits[] }) {
   const { filters, setRequiredTroops, setBannedTroops } = useFilters();
 
   const options = troops.map((troop) => ({
-    label: troop.name,
+    label: troop.orbOnly ? `${troop.name} (orb)` : troop.name,
     value: troop.id.toString(),
   }));
 

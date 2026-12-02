@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/db";
@@ -18,6 +18,7 @@ export async function createTroop(data: {
   simplifiedName: string;
   description: string;
   elixir: number;
+  orbOnly: boolean;
   traitIds: number[];
   imageUrl: string;
 }) {
@@ -30,6 +31,7 @@ export async function createTroop(data: {
       simplifiedName: data.simplifiedName,
       description: data.description,
       elixir: data.elixir,
+      orbOnly: data.orbOnly,
       imageUrl: data.imageUrl,
     })
     .returning();
@@ -55,11 +57,17 @@ export async function updateTroop(
     simplifiedName: string;
     description: string;
     elixir: number;
+    orbOnly: boolean;
     traitIds: number[];
     imageUrl?: string | null;
   },
 ) {
   await checkAuth();
+
+  const existing = await db.query.troops.findFirst({
+    where: eq(troops.id, id),
+    columns: { orbOnly: true },
+  });
 
   await db
     .update(troops)
@@ -68,9 +76,29 @@ export async function updateTroop(
       simplifiedName: data.simplifiedName,
       description: data.description,
       elixir: data.elixir,
+      orbOnly: data.orbOnly,
       imageUrl: data.imageUrl || undefined,
     })
     .where(eq(troops.id, id));
+
+  // Keep the precomputed orb troop counts in sync without a full regeneration
+  if (existing && existing.orbOnly !== data.orbOnly) {
+    const delta = data.orbOnly ? 1 : -1;
+    await db
+      .update(combinations)
+      .set({
+        orbTroopCount: sql`${combinations.orbTroopCount} + ${delta}`,
+      })
+      .where(
+        inArray(
+          combinations.id,
+          db
+            .select({ id: troopsToCombinations.combinationId })
+            .from(troopsToCombinations)
+            .where(eq(troopsToCombinations.troopId, id)),
+        ),
+      );
+  }
 
   await db.delete(traitsToTroops).where(eq(traitsToTroops.troopId, id));
   if (data.traitIds.length > 0) {

@@ -71,3 +71,19 @@ A browser/database of all possible Merge Tactics team compositions.
    ```
 
    Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+## Updating Game Data
+
+Troops and traits are seeded from [`src/db/seeding/seeding-data.json`](src/db/seeding/seeding-data.json), with images in `src/db/seeding/images` (named after each `simplifiedName`). They can also be edited in the `/admin` panel.
+
+- **Traits:** `maxCount` is the highest breakpoint. Breakpoints are every 2 troops up to it (`2` → 2, `4` → 2/4, `6` → 2/4/6). `active` holds one line per breakpoint below the max, and `maxed` the max effect. Both are optional. Without them the trait card shows only the `description`.
+- **Troops:** set `"orbOnly": true` for troops that aren't in the normal shop and can only be unlocked with orbs (Ruler Quest rewards). The **Orb troops** filter limits how many of them a comp may contain.
+
+After changing the data, re-sync the schema and re-seed (this regenerates all combinations):
+
+```bash
+npx drizzle-kit push
+npm run db:seed
+```
+
+With 29 troops this generates ~2.18M combinations (~3.8 GB database including indexes), so seeding takes a while.

@@ -6,6 +6,7 @@ import { useFilters } from "@/hooks/use-filters";
 import { Trait, TroopWithTraits } from "@/types";
 
 import { BonusTraits } from "./bonus-traits";
+import { OrbTroops } from "./orb-troops";
 import { SidebarBox } from "./sidebar-box";
 import { Sorting } from "./sorting-selects";
 import { TeamSize } from "./team-size";
@@ -45,9 +46,16 @@ export function SidebarFilterList({
       content: <TeamSize />,
     },
     {
+      label: "Orb troops",
+      isActive: filters.maxOrbTroops !== null,
+      content: <OrbTroops troops={troops} />,
+    },
+    {
       label: "Min. trait counts",
       isActive:
-        filters.minActive2Traits !== null || filters.minActive4Traits !== null,
+        filters.minActive2Traits !== null ||
+        filters.minActive4Traits !== null ||
+        filters.minActive6Traits !== null,
       content: <TraitCounts />,
     },
     {

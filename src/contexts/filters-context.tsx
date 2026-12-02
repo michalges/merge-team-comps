@@ -3,6 +3,7 @@
 import { ReactNode, createContext, useState } from "react";
 
 import {
+  BonusTrait,
   Filters,
   RequiredTrait,
   SortDirection,
@@ -22,7 +23,10 @@ export const FiltersContext = createContext<
 
       setMinActive2Traits: (count: number | null) => void;
       setMinActive4Traits: (count: number | null) => void;
+      setMinActive6Traits: (count: number | null) => void;
+      setMaxOrbTroops: (count: number | null) => void;
       setBonusTraits: (traits: string[]) => void;
+      setBonusTraitCount: (traitId: number, count: number) => void;
       toggleTrait: (traitId: number) => void;
       setTraitCount: (traitId: number, count: number) => void;
       setRequiredTroops: (troops: string[]) => void;
@@ -44,7 +48,9 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [minActive2Traits, setMinActive2Traits] = useState<number | null>(null);
   const [minActive4Traits, setMinActive4Traits] = useState<number | null>(null);
-  const [bonusTraits, setBonusTraitsState] = useState<number[]>([]);
+  const [minActive6Traits, setMinActive6Traits] = useState<number | null>(null);
+  const [maxOrbTroops, setMaxOrbTroops] = useState<number | null>(null);
+  const [bonusTraits, setBonusTraitsState] = useState<BonusTrait[]>([]);
   const [requiredTraits, setRequiredTraits] = useState<RequiredTrait[]>([]);
   const [requiredTroops, setRequiredTroopsState] = useState<number[]>([]);
   const [bannedTroops, setBannedTroopsState] = useState<number[]>([]);
@@ -70,7 +76,17 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
   }
 
   function setBonusTraits(traits: string[]) {
-    setBonusTraitsState(traits.map(Number));
+    setBonusTraitsState((prev) =>
+      traits
+        .map(Number)
+        .map((id) => prev.find((bonus) => bonus.id === id) ?? { id, count: 1 }),
+    );
+  }
+
+  function setBonusTraitCount(traitId: number, count: number) {
+    setBonusTraitsState((prev) =>
+      prev.map((bonus) => (bonus.id === traitId ? { ...bonus, count } : bonus)),
+    );
   }
 
   function setRequiredTroops(troops: string[]) {
@@ -85,6 +101,8 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
     setTeamSize(6);
     setMinActive2Traits(null);
     setMinActive4Traits(null);
+    setMinActive6Traits(null);
+    setMaxOrbTroops(null);
     setBonusTraitsState([]);
     setRequiredTraits([]);
     setSelectedTeam([]);
@@ -104,6 +122,8 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
           teamSize,
           minActive2Traits,
           minActive4Traits,
+          minActive6Traits,
+          maxOrbTroops,
           bonusTraits,
           requiredTraits,
           requiredTroops,
@@ -116,7 +136,10 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
         setTeamSize,
         setMinActive2Traits,
         setMinActive4Traits,
+        setMinActive6Traits,
+        setMaxOrbTroops,
         setBonusTraits,
+        setBonusTraitCount,
         setSelectedTeam,
         toggleTrait,
         setTraitCount,

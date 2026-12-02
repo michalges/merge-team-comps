@@ -36,6 +36,7 @@ const troopSchema = z.object({
   name: z.string().min(1, "Name is required"),
   simplifiedName: z.string().min(1, "Simplified name is required"),
   elixir: z.number().int().min(1, "Elixir must be at least 1"),
+  orbOnly: z.boolean(),
   description: z.string().min(1, "Description is required"),
   traitIds: z.array(z.number()),
   imageUrl: z.string().nullable().optional(),
@@ -65,6 +66,7 @@ export function TroopDialog({
       name: troop?.name || "",
       simplifiedName: troop?.simplifiedName || "",
       elixir: troop?.elixir || 1,
+      orbOnly: troop?.orbOnly ?? false,
       description: troop?.description || "",
       traitIds: troop?.traits?.map((t) => t.id) || [],
       imageUrl: troop?.imageUrl || "",
@@ -220,6 +222,32 @@ export function TroopDialog({
                     />
                   </FormControl>
                   <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="orbOnly"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-start space-y-0 space-x-3">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(checked) =>
+                        field.onChange(checked === true)
+                      }
+                    />
+                  </FormControl>
+                  <div className="space-y-1">
+                    <FormLabel className="text-sm leading-none font-medium">
+                      Orb-only
+                    </FormLabel>
+                    <p className="text-muted-foreground text-xs">
+                      Not in the normal shop, only unlockable with orbs / Ruler
+                      Quest rewards.
+                    </p>
+                  </div>
                 </FormItem>
               )}
             />
