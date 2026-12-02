@@ -1,9 +1,9 @@
-/* oxlint-disable no-console */
 // TODO: refactor 😭
 import fs from "fs";
 import path from "path";
 
 import { generateAndSaveCombinations } from "@/features/combinations";
+import { logger } from "@/lib/logger";
 import { Troop } from "@/types";
 
 import { db, schema } from "..";
@@ -40,7 +40,7 @@ interface DbTrait {
 
 function fileToBase64(filePath: string): string {
   if (!fs.existsSync(filePath)) {
-    console.warn(`File not found: ${filePath}`);
+    logger.warn(`File not found: ${filePath}`);
     return "";
   }
   const buffer = fs.readFileSync(filePath);
@@ -54,13 +54,13 @@ function loadSeedingData(): InputData | null {
     const fileContent = fs.readFileSync(SEEDING_DATA_PATH, "utf8");
     return JSON.parse(fileContent);
   } catch (error) {
-    console.error("Failed to load seeding data:", error);
+    logger.error("Failed to load seeding data:", error);
     return null;
   }
 }
 
 async function clearDatabase() {
-  console.log("Clearing previous data...");
+  logger.info("Clearing previous data...");
   await db.delete(schema.traitsToCombinations);
   await db.delete(schema.troopsToCombinations);
   await db.delete(schema.traitsToTroops);
@@ -70,7 +70,7 @@ async function clearDatabase() {
 }
 
 async function seedTraits(inputTraits: InputTrait[]) {
-  console.log("Creating Traits...");
+  logger.info("Creating Traits...");
 
   const valuesToInsert = inputTraits.map((t) => {
     const colorImagePath = path.join(
@@ -102,12 +102,12 @@ async function seedTraits(inputTraits: InputTrait[]) {
     .values(valuesToInsert)
     .returning();
 
-  console.log(`Created ${created.length} traits.`);
+  logger.info(`Created ${created.length} traits.`);
   return created;
 }
 
 async function seedTroops(inputTroops: InputTroop[]) {
-  console.log("Creating Troops...");
+  logger.info("Creating Troops...");
 
   const valuesToInsert = inputTroops.map((troop) => {
     const troopPath = path.join(
@@ -130,7 +130,7 @@ async function seedTroops(inputTroops: InputTroop[]) {
     .values(valuesToInsert)
     .returning();
 
-  console.log(`Created ${created.length} troops.`);
+  logger.info(`Created ${created.length} troops.`);
   return created;
 }
 
@@ -149,7 +149,7 @@ async function assignTraitsWithCorrectMapping(
   dbTroops: { id: number; name: string }[],
   dbTraits: (typeof schema.traits.$inferSelect)[],
 ) {
-  console.log("Assigning Traits to Troops...");
+  logger.info("Assigning Traits to Troops...");
 
   const traitMap = dbTraits.reduce(
     (acc, t) => {
@@ -166,7 +166,7 @@ async function assignTraitsWithCorrectMapping(
     const troopId = troopMap[troop.name];
 
     if (troopId == null) {
-      console.warn(`Troop not found: ${troop.name}`);
+      logger.warn(`Troop not found: ${troop.name}`);
       continue;
     }
 
@@ -174,7 +174,7 @@ async function assignTraitsWithCorrectMapping(
       const traitId = traitMap[traitSimpleName];
 
       if (traitId == null) {
-        console.warn(`Trait not found for ${troop.name}: ${traitSimpleName}`);
+        logger.warn(`Trait not found for ${troop.name}: ${traitSimpleName}`);
         continue;
       }
 
@@ -184,11 +184,11 @@ async function assignTraitsWithCorrectMapping(
 
   if (traitToTroopRows.length > 0) {
     await db.insert(schema.traitsToTroops).values(traitToTroopRows);
-    console.log(
+    logger.info(
       `Assigned ${traitToTroopRows.length} trait-to-troop relations.`,
     );
   } else {
-    console.log("No relations to insert.");
+    logger.info("No relations to insert.");
   }
 }
 
@@ -196,13 +196,11 @@ async function seedCombinations(
   dbTroops: Troop[],
   troopToTraitMap: Record<number, number[]>,
 ) {
-  console.log("\n--- Generating Combinations ---");
   await generateAndSaveCombinations(dbTroops, troopToTraitMap);
-  console.log("Finished inserting combinations.");
 }
 
 async function main() {
-  console.log("Starting Seed");
+  logger.info("Starting Seed");
 
   const data = loadSeedingData();
   if (data == null) {
@@ -244,7 +242,7 @@ async function main() {
 
   await seedCombinations(createdTroops, troopToTraitIds);
 
-  console.log("Seeding Complete.");
+  logger.success("Seeding complete");
   process.exit(0);
 }
 

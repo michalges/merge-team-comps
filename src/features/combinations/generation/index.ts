@@ -5,6 +5,7 @@ import {
   troopsToCombinations,
 } from "@/db/schema/tables";
 import { COMBINATION_SIZES } from "@/lib/constants";
+import { logger } from "@/lib/logger";
 import { Troop } from "@/types";
 
 export function getArrayCombinations<T>(array: T[], n: number): T[][] {
@@ -23,12 +24,25 @@ export function getArrayCombinations<T>(array: T[], n: number): T[][] {
   return [...withFirst, ...withoutFirst];
 }
 
+function getElapsedSeconds(start: number) {
+  return ((performance.now() - start) / 1000).toFixed(1);
+}
+
 export async function generateAndSaveCombinations(
   dbTroops: Troop[],
   troopToTraitMap: Record<number, number[]>,
 ) {
+  const generationStart = performance.now();
+  logger.info(
+    `Generating combinations for ${dbTroops.length} troops, sizes ${COMBINATION_SIZES.join(", ")}`,
+  );
+
   for (const size of COMBINATION_SIZES) {
+    const sizeStart = performance.now();
     const currentCombinations = getArrayCombinations(dbTroops, size);
+    logger.info(
+      `Size ${size}: inserting ${currentCombinations.length} combinations`,
+    );
 
     const BATCH_SIZE = 1000;
 
@@ -93,5 +107,11 @@ export async function generateAndSaveCombinations(
         await db.insert(traitsToCombinations).values(traitLinksToInsert);
       }
     }
+
+    logger.success(`Size ${size}: done in ${getElapsedSeconds(sizeStart)}s`);
   }
+
+  logger.success(
+    `Generated all combinations in ${getElapsedSeconds(generationStart)}s`,
+  );
 }
