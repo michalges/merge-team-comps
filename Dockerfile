@@ -1,8 +1,6 @@
-FROM node:24-alpine
+FROM oven/bun:1-alpine
 
 WORKDIR /app
-
-RUN apk add --no-cache libc6-compat
 
 COPY . .
 
@@ -14,14 +12,14 @@ ENV NEXT_PUBLIC_ANALYTICS_WEBSITE_ID=$NEXT_PUBLIC_ANALYTICS_WEBSITE_ID
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN npm ci
+RUN bun install --frozen-lockfile
 
 ENV NODE_ENV=production
 
-ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
-
-RUN npm run build
+RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" \
+    ADMIN_PASSWORD="dummy" \
+    bun run build
 
 EXPOSE 3000
 
-CMD ["npm", "start"]
+CMD ["bun", "run", "start"]

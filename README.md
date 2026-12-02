@@ -14,8 +14,8 @@ A browser/database of all possible Merge Tactics team compositions.
 
 ### Prerequisites
 
-- Node.js (Latest LTS recommended)
-- Docker Desktop or Docker Compose
+- [Bun](https://bun.sh)
+- Docker
 
 ### Setup Steps
 
@@ -29,7 +29,7 @@ A browser/database of all possible Merge Tactics team compositions.
 2. **Install dependencies:**
 
    ```bash
-   npm install
+   bun install
    ```
 
 3. **Environment Setup:**
@@ -53,7 +53,7 @@ A browser/database of all possible Merge Tactics team compositions.
    Apply the database schema to the newly started database:
 
    ```bash
-   npx drizzle-kit push
+   bunx drizzle-kit push
    ```
 
 6. **Seed the Database:**
@@ -61,13 +61,13 @@ A browser/database of all possible Merge Tactics team compositions.
    Populate the database with initial data (troops, traits, and combinations):
 
    ```bash
-   npm run db:seed
+   bun run db:seed
    ```
 
 7. **Run the development server:**
 
    ```bash
-   npm run dev
+   bun run dev
    ```
 
    Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.

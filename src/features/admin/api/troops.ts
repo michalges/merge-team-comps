@@ -11,6 +11,7 @@ import {
   troops,
   troopsToCombinations,
 } from "@/db/schema/tables";
+
 import { checkAuth } from "./auth";
 
 export async function createTroop(data: {

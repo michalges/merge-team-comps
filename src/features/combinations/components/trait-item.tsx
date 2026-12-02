@@ -14,7 +14,8 @@ export function TraitItem({
     trait.maxCount,
   ).label;
 
-  const activeImageUrl = activation === "Maxed" ? trait.whiteImageUrl : trait.imageUrl;
+  const activeImageUrl =
+    activation === "Maxed" ? trait.whiteImageUrl : trait.imageUrl;
 
   return (
     <TraitInfoCard trait={trait} asChild>
@@ -41,7 +42,7 @@ export function TraitItem({
               }`}
             />
           ) : (
-             <div className="size-5 bg-muted rounded-full" />
+            <div className="bg-muted size-5 rounded-full" />
           )}
         </div>
         <p

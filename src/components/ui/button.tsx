@@ -68,7 +68,9 @@ function Button({
   if (tooltip) {
     return (
       <Tooltip>
-        <TooltipTrigger onFocus={(e) => e.preventDefault()} asChild>{button}</TooltipTrigger>
+        <TooltipTrigger onFocus={(e) => e.preventDefault()} asChild>
+          {button}
+        </TooltipTrigger>
         <TooltipContent>{tooltip}</TooltipContent>
       </Tooltip>
     );
