@@ -12,8 +12,13 @@ import { checkAuth } from "./auth";
 
 export type CombinationsGenerationStatus =
   | { state: "idle" }
-  | ({ state: "running"; startedAt: number } & CombinationsGenerationProgress)
+  | ({
+      state: "running";
+      startedAt: number;
+      isCancelRequested: boolean;
+    } & CombinationsGenerationProgress)
   | { state: "succeeded"; startedAt: number; finishedAt: number }
+  | { state: "cancelled"; startedAt: number; finishedAt: number }
   | {
       state: "failed";
       startedAt: number;
@@ -23,6 +28,7 @@ export type CombinationsGenerationStatus =
 
 const statusStore = globalThis as typeof globalThis & {
   combinationsGenerationStatus?: CombinationsGenerationStatus;
+  combinationsGenerationAbortController?: AbortController;
 };
 
 function getStatus(): CombinationsGenerationStatus {
@@ -33,13 +39,28 @@ function setStatus(status: CombinationsGenerationStatus) {
   statusStore.combinationsGenerationStatus = status;
 }
 
-async function runGeneration(startedAt: number) {
+async function runGeneration(
+  startedAt: number,
+  abortController: AbortController,
+) {
   try {
-    await regenerateCombinations((progress) =>
-      setStatus({ state: "running", startedAt, ...progress }),
-    );
+    await regenerateCombinations({
+      onProgress: (progress) =>
+        setStatus({
+          state: "running",
+          startedAt,
+          isCancelRequested: abortController.signal.aborted,
+          ...progress,
+        }),
+      signal: abortController.signal,
+    });
     setStatus({ state: "succeeded", startedAt, finishedAt: Date.now() });
   } catch (error) {
+    if (abortController.signal.aborted) {
+      logger.info("Combinations generation cancelled");
+      setStatus({ state: "cancelled", startedAt, finishedAt: Date.now() });
+      return;
+    }
     logger.error("Combinations generation failed", error);
     setStatus({
       state: "failed",
@@ -47,6 +68,8 @@ async function runGeneration(startedAt: number) {
       finishedAt: Date.now(),
       errorMessage: error instanceof Error ? error.message : String(error),
     });
+  } finally {
+    statusStore.combinationsGenerationAbortController = undefined;
   }
 }
 
@@ -60,14 +83,29 @@ export async function startCombinationsGeneration() {
 
   if (getStatus().state !== "running") {
     const startedAt = Date.now();
+    const abortController = new AbortController();
+    statusStore.combinationsGenerationAbortController = abortController;
     setStatus({
       state: "running",
       startedAt,
+      isCancelRequested: false,
       currentSize: 0,
       insertedCount: 0,
       totalCount: 0,
     });
-    after(() => runGeneration(startedAt));
+    after(() => runGeneration(startedAt, abortController));
+  }
+
+  return getStatus();
+}
+
+export async function cancelCombinationsGeneration() {
+  await checkAuth();
+
+  const status = getStatus();
+  if (status.state === "running") {
+    statusStore.combinationsGenerationAbortController?.abort();
+    setStatus({ ...status, isCancelRequested: true });
   }
 
   return getStatus();

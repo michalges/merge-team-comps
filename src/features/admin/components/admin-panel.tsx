@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, Plus } from "lucide-react";
+import { LogOut, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -12,6 +12,7 @@ import { Trait, TroopWithTraits } from "@/types";
 
 import { logout } from "../api/auth";
 import {
+  cancelCombinationsGeneration,
   CombinationsGenerationStatus,
   getCombinationsGenerationStatus,
   startCombinationsGeneration,
@@ -29,6 +30,10 @@ const GENERATION_STATUS_POLL_MS = 2000;
 function notifyGenerationFinished(status: CombinationsGenerationStatus) {
   if (status.state === "succeeded") {
     toast.success("Combinations generated successfully!");
+  } else if (status.state === "cancelled") {
+    toast.info(
+      "Combinations generation cancelled, previous combinations kept.",
+    );
   } else if (status.state === "failed") {
     toast.error(`Failed to generate combinations: ${status.errorMessage}`);
   }
@@ -71,6 +76,8 @@ function getGenerationStatusText(status?: CombinationsGenerationStatus) {
         : `${status.insertedCount.toLocaleString()} / ${status.totalCount.toLocaleString()} combinations (current ones stay live until done)`;
     case "succeeded":
       return `Last run finished ${new Date(status.finishedAt).toLocaleString()}`;
+    case "cancelled":
+      return `Last run cancelled ${new Date(status.finishedAt).toLocaleString()}, previous combinations kept`;
     case "failed":
       return `Last run failed, previous combinations kept: ${status.errorMessage}`;
     default:
@@ -120,6 +127,15 @@ export function AdminPanel({
     }
   }
 
+  async function handleCancelGeneration() {
+    try {
+      const status = await cancelCombinationsGeneration();
+      queryClient.setQueryData(GENERATION_STATUS_QUERY_KEY, status);
+    } catch {
+      toast.error("Failed to cancel combinations generation.");
+    }
+  }
+
   async function handleLogout() {
     await logout();
     router.refresh();
@@ -129,14 +145,27 @@ export function AdminPanel({
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between">
         <div className="flex flex-col gap-1">
-          <Button
-            onClick={handleGenerateCombinations}
-            disabled={isGenerating}
-            variant="destructive"
-            className="self-start"
-          >
-            {getGenerateButtonLabel(generationStatus)}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              onClick={handleGenerateCombinations}
+              disabled={isGenerating}
+              variant="destructive"
+            >
+              {getGenerateButtonLabel(generationStatus)}
+            </Button>
+            {isGenerating && (
+              <Button
+                onClick={handleCancelGeneration}
+                disabled={generationStatus.isCancelRequested}
+                variant="outline"
+              >
+                <X />
+                {generationStatus.isCancelRequested
+                  ? "Cancelling..."
+                  : "Cancel"}
+              </Button>
+            )}
+          </div>
           {generationStatusText && (
             <p className="text-muted-foreground text-sm">
               {generationStatusText}

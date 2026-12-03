@@ -202,10 +202,15 @@ async function verifyGeneratedCounts(
  * Replaces all combinations in a single transaction: readers keep seeing the
  * previous data until commit, and any failure or interruption rolls back to it.
  * A concurrent run (from any process) is rejected via a Postgres advisory lock.
+ * Aborting `signal` stops at the next batch and rolls back the same way.
  */
-export async function regenerateCombinations(
-  onProgress?: (progress: CombinationsGenerationProgress) => void,
-) {
+export async function regenerateCombinations({
+  onProgress,
+  signal,
+}: {
+  onProgress?: (progress: CombinationsGenerationProgress) => void;
+  signal?: AbortSignal;
+} = {}) {
   const generationStart = performance.now();
 
   await db.transaction(async (tx) => {
@@ -227,6 +232,7 @@ export async function regenerateCombinations(
       `Generating ${totalCount} combinations for ${generationTroops.length} troops, sizes ${COMBINATION_SIZES.join(", ")}`,
     );
 
+    signal?.throwIfAborted();
     await deleteAllCombinations(tx);
 
     let insertedCount = 0;
@@ -238,6 +244,7 @@ export async function regenerateCombinations(
         iterateCombinations(generationTroops, size),
         BATCH_SIZE,
       )) {
+        signal?.throwIfAborted();
         await insertCombinationsBatch(tx, batch, size);
         insertedCount += batch.length;
         onProgress?.({ currentSize: size, insertedCount, totalCount });
