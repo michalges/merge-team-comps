@@ -11,15 +11,16 @@ import {
   traitsToTroops,
   troopsToCombinations,
 } from "@/db/schema/tables";
+import { getNullableText } from "@/lib/utils";
 
 import { checkAuth } from "./auth";
 
 export async function createTrait(data: {
   name: string;
   simplifiedName: string;
-  description: string;
+  description: string | null;
   descriptionActive: string | null;
-  descriptionMaxed: string;
+  descriptionMaxed: string | null;
   maxCount: number;
   color: string;
   imageUrl: string;
@@ -32,9 +33,9 @@ export async function createTrait(data: {
     .values({
       name: data.name,
       simplifiedName: data.simplifiedName,
-      description: data.description,
-      descriptionActive: data.descriptionActive || null,
-      descriptionMaxed: data.descriptionMaxed,
+      description: getNullableText(data.description),
+      descriptionActive: getNullableText(data.descriptionActive),
+      descriptionMaxed: getNullableText(data.descriptionMaxed),
       maxCount: data.maxCount,
       color: data.color,
       imageUrl: data.imageUrl,
@@ -52,9 +53,9 @@ export async function updateTrait(
   data: {
     name: string;
     simplifiedName: string;
-    description: string;
+    description: string | null;
     descriptionActive: string | null;
-    descriptionMaxed: string;
+    descriptionMaxed: string | null;
     maxCount: number;
     color: string;
     imageUrl?: string | null;
@@ -68,9 +69,9 @@ export async function updateTrait(
     .set({
       name: data.name,
       simplifiedName: data.simplifiedName,
-      description: data.description,
-      descriptionActive: data.descriptionActive || null,
-      descriptionMaxed: data.descriptionMaxed,
+      description: getNullableText(data.description),
+      descriptionActive: getNullableText(data.descriptionActive),
+      descriptionMaxed: getNullableText(data.descriptionMaxed),
       maxCount: data.maxCount,
       color: data.color,
       imageUrl: data.imageUrl || undefined,

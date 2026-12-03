@@ -15,9 +15,9 @@ export const traits = pgTable("traits", {
   name: text().notNull(),
   simplifiedName: text("simplified_name").notNull(),
 
-  description: text().notNull(),
+  description: text(),
   descriptionActive: text("description_active"),
-  descriptionMaxed: text("description_maxed").notNull(),
+  descriptionMaxed: text("description_maxed"),
 
   maxCount: integer("max_count").notNull(),
   color: text().notNull(),
@@ -34,7 +34,7 @@ export const troops = pgTable("troops", {
   name: text().notNull(),
   simplifiedName: text("simplified_name").notNull(),
 
-  description: text().notNull(),
+  description: text(),
 
   elixir: integer().notNull(),
 

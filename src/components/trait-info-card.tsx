@@ -2,8 +2,23 @@ import Image from "next/image";
 import { ReactNode } from "react";
 
 import { Trait } from "@/types";
+import { getTraitsActivation } from "@/utils/getTraitsActivation";
 
+import { DescriptionText } from "./description-text";
 import { InfoCard, InfoCardContent, InfoCardTrigger } from "./ui/info-card";
+
+function getTraitTierDescriptions(trait: Trait) {
+  return getTraitsActivation(trait.maxCount).flatMap((tier) => {
+    switch (tier.label) {
+      case "Active":
+        return [{ count: tier.value, description: trait.descriptionActive }];
+      case "Maxed":
+        return [{ count: tier.value, description: trait.descriptionMaxed }];
+      default:
+        return [];
+    }
+  });
+}
 
 export function TraitInfoCard({
   children,
@@ -33,18 +48,14 @@ export function TraitInfoCard({
             />
             <p className="font-bold">{trait.name}</p>
           </div>
-          <p className="text-muted-foreground text-xs">{trait.description}</p>
-
-          {trait.descriptionActive && (
-            <p className="text-muted-foreground text-xs">
-              <span>[2] </span>
-              <span>{trait.descriptionActive}</span>
-            </p>
-          )}
-          <p className="text-muted-foreground text-xs">
-            <span>{trait.descriptionActive ? "[4] " : "[2] "}</span>
-            <span>{trait.descriptionMaxed}</span>
-          </p>
+          <DescriptionText text={trait.description} />
+          {getTraitTierDescriptions(trait).map((tier) => (
+            <DescriptionText
+              key={tier.count}
+              text={tier.description}
+              prefix={`[${tier.count}] `}
+            />
+          ))}
         </div>
       </InfoCardContent>
     </InfoCard>

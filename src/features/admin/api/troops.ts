@@ -11,13 +11,14 @@ import {
   troops,
   troopsToCombinations,
 } from "@/db/schema/tables";
+import { getNullableText } from "@/lib/utils";
 
 import { checkAuth } from "./auth";
 
 export async function createTroop(data: {
   name: string;
   simplifiedName: string;
-  description: string;
+  description: string | null;
   elixir: number;
   traitIds: number[];
   imageUrl: string;
@@ -29,7 +30,7 @@ export async function createTroop(data: {
     .values({
       name: data.name,
       simplifiedName: data.simplifiedName,
-      description: data.description,
+      description: getNullableText(data.description),
       elixir: data.elixir,
       imageUrl: data.imageUrl,
     })
@@ -54,7 +55,7 @@ export async function updateTroop(
   data: {
     name: string;
     simplifiedName: string;
-    description: string;
+    description: string | null;
     elixir: number;
     traitIds: number[];
     imageUrl?: string | null;
@@ -67,7 +68,7 @@ export async function updateTroop(
     .set({
       name: data.name,
       simplifiedName: data.simplifiedName,
-      description: data.description,
+      description: getNullableText(data.description),
       elixir: data.elixir,
       imageUrl: data.imageUrl || undefined,
     })

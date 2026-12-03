@@ -15,9 +15,9 @@ interface InputTrait {
   simplifiedName: string;
   maxCount: number;
   color: string;
-  description: string;
+  description?: string;
   active?: string;
-  maxed: string;
+  maxed?: string;
 }
 
 interface InputTroop {
@@ -25,7 +25,7 @@ interface InputTroop {
   simplifiedName: string;
   elixir: number;
   traits: string[];
-  description: string;
+  description?: string;
 }
 
 interface InputData {
@@ -89,9 +89,9 @@ async function seedTraits(inputTraits: InputTrait[]) {
       simplifiedName: t.simplifiedName,
       maxCount: t.maxCount,
       color: t.color,
-      description: t.description,
+      description: t.description ?? null,
       descriptionActive: t.active ?? null,
-      descriptionMaxed: t.maxed,
+      descriptionMaxed: t.maxed ?? null,
       imageUrl: fileToBase64(colorImagePath),
       whiteImageUrl: fileToBase64(whiteImagePath),
     };
@@ -119,7 +119,7 @@ async function seedTroops(inputTroops: InputTroop[]) {
     return {
       name: troop.name,
       simplifiedName: troop.simplifiedName,
-      description: troop.description,
+      description: troop.description ?? null,
       elixir: troop.elixir,
       imageUrl: fileToBase64(troopPath),
     };

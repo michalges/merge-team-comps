@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 
 import { TroopWithTraits } from "@/types";
 
+import { DescriptionText } from "./description-text";
 import { ImageBadge } from "./ui/image-badge";
 import { InfoCard, InfoCardContent, InfoCardTrigger } from "./ui/info-card";
 
@@ -39,7 +40,7 @@ export function TroopInfoCard({
             ))}
           </div>
           <p className="font-bold">{troop.name}</p>
-          <p className="text-muted-foreground text-xs">{troop.description}</p>
+          <DescriptionText text={troop.description} />
         </div>
       </InfoCardContent>
     </InfoCard>

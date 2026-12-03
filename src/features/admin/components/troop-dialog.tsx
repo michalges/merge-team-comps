@@ -36,7 +36,7 @@ const troopSchema = z.object({
   name: z.string().min(1, "Name is required"),
   simplifiedName: z.string().min(1, "Simplified name is required"),
   elixir: z.number().int().min(1, "Elixir must be at least 1"),
-  description: z.string().min(1, "Description is required"),
+  description: z.string(),
   traitIds: z.array(z.number()),
   imageUrl: z.string().nullable().optional(),
 });
@@ -65,7 +65,7 @@ export function TroopDialog({
       name: troop?.name || "",
       simplifiedName: troop?.simplifiedName || "",
       elixir: troop?.elixir || 1,
-      description: troop?.description || "",
+      description: troop?.description ?? "",
       traitIds: troop?.traits?.map((t) => t.id) || [],
       imageUrl: troop?.imageUrl || "",
     },
@@ -231,7 +231,10 @@ export function TroopDialog({
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Textarea {...field} />
+                    <Textarea
+                      {...field}
+                      placeholder="Optional, leave empty if unknown"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { type ReactNode, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -27,6 +27,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Trait } from "@/types";
+import { getTraitsActivation } from "@/utils/getTraitsActivation";
 
 import { createTrait, updateTrait } from "../api/traits";
 import { uploadImage } from "../api/upload";
@@ -34,9 +35,9 @@ import { uploadImage } from "../api/upload";
 const traitSchema = z.object({
   name: z.string().min(1, "Name is required"),
   simplifiedName: z.string().min(1, "Simplified name is required"),
-  description: z.string().min(1, "Description is required"),
-  descriptionActive: z.string().nullable().optional(),
-  descriptionMaxed: z.string().min(1, "Maxed description is required"),
+  description: z.string(),
+  descriptionActive: z.string(),
+  descriptionMaxed: z.string(),
   maxCount: z.number().int().min(1),
   color: z.string().min(1, "Color is required"),
   imageUrl: z.string().nullable().optional(),
@@ -44,6 +45,12 @@ const traitSchema = z.object({
 });
 
 type TraitFormValues = z.infer<typeof traitSchema>;
+
+const DESCRIPTION_PLACEHOLDER = "Optional, leave empty if unknown";
+
+function getHasActiveTier(maxCount: number) {
+  return getTraitsActivation(maxCount).some((tier) => tier.label === "Active");
+}
 
 export function TraitDialog({
   trait,
@@ -70,15 +77,19 @@ export function TraitDialog({
     defaultValues: {
       name: trait?.name || "",
       simplifiedName: trait?.simplifiedName || "",
-      description: trait?.description || "",
-      descriptionActive: trait?.descriptionActive || "",
-      descriptionMaxed: trait?.descriptionMaxed || "",
+      description: trait?.description ?? "",
+      descriptionActive: trait?.descriptionActive ?? "",
+      descriptionMaxed: trait?.descriptionMaxed ?? "",
       maxCount: trait?.maxCount || 4,
       color: trait?.color || "#000000",
       imageUrl: trait?.imageUrl || "",
       whiteImageUrl: trait?.whiteImageUrl || "",
     },
   });
+
+  const hasActiveTier = getHasActiveTier(
+    useWatch({ control: form.control, name: "maxCount" }),
+  );
 
   function handleColorFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -125,21 +136,20 @@ export function TraitDialog({
         }
       }
 
+      const traitData = {
+        ...data,
+        descriptionActive: getHasActiveTier(data.maxCount)
+          ? data.descriptionActive
+          : null,
+        imageUrl: finalImageUrl,
+        whiteImageUrl: finalWhiteImageUrl,
+      };
+
       if (trait) {
-        await updateTrait(trait.id, {
-          ...data,
-          descriptionActive: data.descriptionActive ?? null,
-          imageUrl: finalImageUrl,
-          whiteImageUrl: finalWhiteImageUrl,
-        });
+        await updateTrait(trait.id, traitData);
         toast.success("Trait updated successfully");
       } else {
-        await createTrait({
-          ...data,
-          descriptionActive: data.descriptionActive || null,
-          imageUrl: finalImageUrl,
-          whiteImageUrl: finalWhiteImageUrl,
-        });
+        await createTrait(traitData);
         toast.success("Trait created successfully");
       }
       setOpen(false);
@@ -320,26 +330,34 @@ export function TraitDialog({
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Textarea {...field} />
+                    <Textarea
+                      {...field}
+                      placeholder={DESCRIPTION_PLACEHOLDER}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="descriptionActive"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Active Description (Optional)</FormLabel>
-                  <FormControl>
-                    <Textarea {...field} value={field.value || ""} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {hasActiveTier && (
+              <FormField
+                control={form.control}
+                name="descriptionActive"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Active Description</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        placeholder={DESCRIPTION_PLACEHOLDER}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField
               control={form.control}
@@ -348,7 +366,10 @@ export function TraitDialog({
                 <FormItem>
                   <FormLabel>Maxed Description</FormLabel>
                   <FormControl>
-                    <Textarea {...field} />
+                    <Textarea
+                      {...field}
+                      placeholder={DESCRIPTION_PLACEHOLDER}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
