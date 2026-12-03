@@ -1,7 +1,7 @@
 "use server";
 
 import "dotenv/config";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { troops } from "@/db/schema/tables";
@@ -12,6 +12,7 @@ export async function getTroops({
 }: { includeHidden?: boolean } = {}): Promise<TroopWithTraits[]> {
   const data = await db.query.troops.findMany({
     where: includeHidden ? undefined : eq(troops.isHidden, false),
+    orderBy: asc(troops.name),
     with: {
       traitsToTroops: {
         with: {
