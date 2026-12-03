@@ -281,7 +281,10 @@ export async function getCombinations(options?: {
         description: joinEntry.troop.description,
         elixir: joinEntry.troop.elixir,
         imageUrl: joinEntry.troop.imageUrl,
-        traits: joinEntry.troop.traitsToTroops.map((trait) => trait.trait),
+        isHidden: joinEntry.troop.isHidden,
+        traits: joinEntry.troop.traitsToTroops
+          .map((link) => link.trait)
+          .filter((trait) => !trait.isHidden),
       })),
 
       traits: [...existingTraits, ...bonusOnlyTraits],

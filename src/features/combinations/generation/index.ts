@@ -1,4 +1,4 @@
-import { count, sql } from "drizzle-orm";
+import { count, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
@@ -103,14 +103,22 @@ async function acquireGenerationLock(tx: Transaction) {
 async function getGenerationTroops(tx: Transaction) {
   const dbTroops = await tx.query.troops.findMany({
     columns: { id: true, elixir: true },
-    with: { traitsToTroops: { columns: { traitId: true } } },
+    where: eq(troops.isHidden, false),
+    with: {
+      traitsToTroops: {
+        columns: { traitId: true },
+        with: { trait: { columns: { isHidden: true } } },
+      },
+    },
     orderBy: troops.id,
   });
 
   return dbTroops.map((troop): GenerationTroop => ({
     id: troop.id,
     elixir: troop.elixir,
-    traitIds: troop.traitsToTroops.map((link) => link.traitId),
+    traitIds: troop.traitsToTroops
+      .filter((link) => !link.trait.isHidden)
+      .map((link) => link.traitId),
   }));
 }
 

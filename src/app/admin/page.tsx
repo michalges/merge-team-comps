@@ -12,8 +12,8 @@ export default async function AdminPage() {
     );
   }
 
-  const troops = await getTroops();
-  const traits = await getTraits();
+  const troops = await getTroops({ includeHidden: true });
+  const traits = await getTraits({ includeHidden: true });
 
   return <AdminPanel initialTroops={troops} initialTraits={traits} />;
 }

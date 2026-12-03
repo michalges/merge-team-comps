@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   integer,
   numeric,
@@ -23,6 +24,8 @@ export const traits = pgTable("traits", {
 
   imageUrl: text("image_url").notNull(),
   whiteImageUrl: text("white_image_url").notNull(),
+
+  isHidden: boolean("is_hidden").notNull().default(false),
 });
 
 export const troops = pgTable("troops", {
@@ -36,6 +39,8 @@ export const troops = pgTable("troops", {
   elixir: integer().notNull(),
 
   imageUrl: text("image_url").notNull(),
+
+  isHidden: boolean("is_hidden").notNull().default(false),
 });
 
 export const combinations = pgTable(

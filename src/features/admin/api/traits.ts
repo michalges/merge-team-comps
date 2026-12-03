@@ -82,6 +82,15 @@ export async function updateTrait(
   revalidatePath("/");
 }
 
+export async function setTraitHidden(id: number, isHidden: boolean) {
+  await checkAuth();
+
+  await db.update(traits).set({ isHidden }).where(eq(traits.id, id));
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+}
+
 export async function deleteTrait(id: number) {
   await checkAuth();
 

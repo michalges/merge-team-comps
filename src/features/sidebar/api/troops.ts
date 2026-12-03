@@ -1,11 +1,17 @@
 "use server";
 
 import "dotenv/config";
+import { eq } from "drizzle-orm";
+
 import { db } from "@/db";
+import { troops } from "@/db/schema/tables";
 import { TroopWithTraits } from "@/types";
 
-export async function getTroops(): Promise<TroopWithTraits[]> {
+export async function getTroops({
+  includeHidden = false,
+}: { includeHidden?: boolean } = {}): Promise<TroopWithTraits[]> {
   const data = await db.query.troops.findMany({
+    where: includeHidden ? undefined : eq(troops.isHidden, false),
     with: {
       traitsToTroops: {
         with: {
@@ -17,6 +23,8 @@ export async function getTroops(): Promise<TroopWithTraits[]> {
 
   return data.map((troop) => ({
     ...troop,
-    traits: troop.traitsToTroops.map((joinEntry) => joinEntry.trait),
+    traits: troop.traitsToTroops
+      .map((joinEntry) => joinEntry.trait)
+      .filter((trait) => includeHidden || !trait.isHidden),
   }));
 }

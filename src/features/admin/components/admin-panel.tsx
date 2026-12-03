@@ -5,6 +5,7 @@ import { LogOut, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trait, TroopWithTraits } from "@/types";
@@ -15,9 +16,10 @@ import {
   getCombinationsGenerationStatus,
   startCombinationsGeneration,
 } from "../api/combinations";
-import { deleteTrait } from "../api/traits";
-import { deleteTroop } from "../api/troops";
+import { deleteTrait, setTraitHidden } from "../api/traits";
+import { deleteTroop, setTroopHidden } from "../api/troops";
 import { DeleteButton } from "./delete-button";
+import { HiddenToggleButton } from "./hidden-toggle-button";
 import { TraitDialog } from "./trait-dialog";
 import { TroopDialog } from "./troop-dialog";
 
@@ -41,6 +43,24 @@ function getGenerateButtonLabel(status?: CombinationsGenerationStatus) {
   }
   const percent = Math.floor((status.insertedCount / status.totalCount) * 100);
   return `Generating size ${status.currentSize}... ${percent}%`;
+}
+
+function getCountLabel(items: { isHidden: boolean }[]) {
+  const hiddenCount = items.filter((item) => item.isHidden).length;
+  return hiddenCount > 0
+    ? `${items.length - hiddenCount} active, ${hiddenCount} hidden`
+    : `${items.length}`;
+}
+
+function HiddenBadge() {
+  return (
+    <Badge
+      variant="secondary"
+      tooltip="Out of rotation: excluded from combinations and the site"
+    >
+      Hidden
+    </Badge>
+  );
 }
 
 function getGenerationStatusText(status?: CombinationsGenerationStatus) {
@@ -131,7 +151,7 @@ export function AdminPanel({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Troops ({initialTroops.length})</CardTitle>
+            <CardTitle>Troops ({getCountLabel(initialTroops)})</CardTitle>
             <TroopDialog allTraits={initialTraits}>
               <Button>
                 <Plus /> Add Troop
@@ -143,12 +163,21 @@ export function AdminPanel({
               {initialTroops.map((troop) => (
                 <div
                   key={troop.id}
-                  className="flex items-center justify-between rounded-lg border p-2"
+                  className="flex items-center justify-between rounded-lg border p-2 data-hidden:opacity-60"
+                  data-hidden={troop.isHidden || undefined}
                 >
-                  <div>
+                  <div className="flex items-center gap-2">
                     <span className="font-semibold">{troop.name}</span>
+                    {troop.isHidden && <HiddenBadge />}
                   </div>
                   <div className="flex gap-2">
+                    <HiddenToggleButton
+                      isHidden={troop.isHidden}
+                      onToggle={(isHidden) =>
+                        setTroopHidden(troop.id, isHidden)
+                      }
+                      itemName={troop.name}
+                    />
                     <TroopDialog troop={troop} allTraits={initialTraits}>
                       <Button variant="outline" size="sm" className="px-4">
                         Edit
@@ -167,7 +196,7 @@ export function AdminPanel({
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Traits ({initialTraits.length})</CardTitle>
+            <CardTitle>Traits ({getCountLabel(initialTraits)})</CardTitle>
             <TraitDialog>
               <Button>
                 <Plus /> Add Trait
@@ -179,7 +208,8 @@ export function AdminPanel({
               {initialTraits.map((trait) => (
                 <div
                   key={trait.id}
-                  className="flex items-center justify-between rounded-lg border p-2"
+                  className="flex items-center justify-between rounded-lg border p-2 data-hidden:opacity-60"
+                  data-hidden={trait.isHidden || undefined}
                 >
                   <div className="flex items-center gap-2">
                     <div
@@ -187,8 +217,16 @@ export function AdminPanel({
                       style={{ backgroundColor: trait.color }}
                     />
                     <span className="font-semibold">{trait.name}</span>
+                    {trait.isHidden && <HiddenBadge />}
                   </div>
                   <div className="flex gap-2">
+                    <HiddenToggleButton
+                      isHidden={trait.isHidden}
+                      onToggle={(isHidden) =>
+                        setTraitHidden(trait.id, isHidden)
+                      }
+                      itemName={trait.name}
+                    />
                     <TraitDialog trait={trait}>
                       <Button variant="outline" size="sm" className="px-4">
                         Edit

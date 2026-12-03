@@ -87,6 +87,15 @@ export async function updateTroop(
   revalidatePath("/");
 }
 
+export async function setTroopHidden(id: number, isHidden: boolean) {
+  await checkAuth();
+
+  await db.update(troops).set({ isHidden }).where(eq(troops.id, id));
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+}
+
 export async function deleteTroop(id: number) {
   await checkAuth();
 
