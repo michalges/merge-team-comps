@@ -22,4 +22,4 @@ RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" \
 
 EXPOSE 3000
 
-CMD ["bun", "run", "start"]
+CMD ["sh", "-c", "bun run db:migrate && exec bun run start"]

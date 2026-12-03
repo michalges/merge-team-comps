@@ -14,5 +14,5 @@
       ["parent", "sibling", "index"]
     ]
   },
-  "ignorePatterns": []
+  "ignorePatterns": ["drizzle/**"]
 }

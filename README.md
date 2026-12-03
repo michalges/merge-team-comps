@@ -48,13 +48,15 @@ A browser/database of all possible Merge Tactics team compositions.
    docker compose up db -d
    ```
 
-5. **Sync the Database Schema:**
+5. **Run Database Migrations:**
 
    Apply the database schema to the newly started database:
 
    ```bash
-   bunx drizzle-kit push
+   bun run db:migrate
    ```
+
+   After changing `src/db/schema`, create a migration with `bun run db:generate` and commit the files it adds to `drizzle/`. The Docker image runs pending migrations on startup.
 
 6. **Seed the Database:**
 

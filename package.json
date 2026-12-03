@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "oxlint",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun src/db/migrate.ts",
     "db:seed": "bun src/db/seeding/seed.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
