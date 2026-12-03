@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { getNormalizedHexColor } from "@/lib/utils";
 import { Trait } from "@/types";
 import { getTraitsActivation } from "@/utils/getTraitsActivation";
 
@@ -39,7 +40,12 @@ const traitSchema = z.object({
   descriptionActive: z.string(),
   descriptionMaxed: z.string(),
   maxCount: z.number().int().min(1),
-  color: z.string().min(1, "Color is required"),
+  color: z
+    .string()
+    .refine(
+      (color) => getNormalizedHexColor(color) !== null,
+      "Enter a hex color, e.g. #a58cfc",
+    ),
   imageUrl: z.string().nullable().optional(),
   whiteImageUrl: z.string().nullable().optional(),
 });
@@ -311,11 +317,27 @@ export function TraitDialog({
                   <FormLabel>Color (Hex)</FormLabel>
                   <div className="flex items-stretch gap-2">
                     <FormControl>
-                      <Input {...field} className="flex-1" />
+                      <Input
+                        {...field}
+                        placeholder="#a58cfc"
+                        className="flex-1 font-mono"
+                        onBlur={() => {
+                          field.onBlur();
+                          const normalizedColor = getNormalizedHexColor(
+                            field.value,
+                          );
+                          if (normalizedColor) {
+                            field.onChange(normalizedColor);
+                          }
+                        }}
+                      />
                     </FormControl>
-                    <div
-                      className="border-input w-12 rounded-md border"
-                      style={{ backgroundColor: field.value }}
+                    <input
+                      type="color"
+                      aria-label="Pick color"
+                      value={getNormalizedHexColor(field.value) ?? "#000000"}
+                      onChange={(event) => field.onChange(event.target.value)}
+                      className="border-input h-auto w-12 cursor-pointer rounded-md border bg-transparent p-1 [&::-moz-color-swatch]:rounded-sm [&::-moz-color-swatch]:border-none [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0"
                     />
                   </div>
                   <FormMessage />

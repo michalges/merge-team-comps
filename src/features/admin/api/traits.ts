@@ -11,9 +11,17 @@ import {
   traitsToTroops,
   troopsToCombinations,
 } from "@/db/schema/tables";
-import { getNullableText } from "@/lib/utils";
+import { getNormalizedHexColor, getNullableText } from "@/lib/utils";
 
 import { checkAuth } from "./auth";
+
+function getValidatedColor(color: string) {
+  const normalizedColor = getNormalizedHexColor(color);
+  if (!normalizedColor) {
+    throw new Error(`Invalid hex color: ${color}`);
+  }
+  return normalizedColor;
+}
 
 export async function createTrait(data: {
   name: string;
@@ -37,7 +45,7 @@ export async function createTrait(data: {
       descriptionActive: getNullableText(data.descriptionActive),
       descriptionMaxed: getNullableText(data.descriptionMaxed),
       maxCount: data.maxCount,
-      color: data.color,
+      color: getValidatedColor(data.color),
       imageUrl: data.imageUrl,
       whiteImageUrl: data.whiteImageUrl,
     })
@@ -73,7 +81,7 @@ export async function updateTrait(
       descriptionActive: getNullableText(data.descriptionActive),
       descriptionMaxed: getNullableText(data.descriptionMaxed),
       maxCount: data.maxCount,
-      color: data.color,
+      color: getValidatedColor(data.color),
       imageUrl: data.imageUrl || undefined,
       whiteImageUrl: data.whiteImageUrl || undefined,
     })
