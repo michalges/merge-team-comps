@@ -1,8 +1,8 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,53 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trait, TroopWithTraits } from "@/types";
 
 import { logout } from "../api/auth";
-import { generateCombinations } from "../api/combinations";
+import {
+  CombinationsGenerationStatus,
+  getCombinationsGenerationStatus,
+  startCombinationsGeneration,
+} from "../api/combinations";
 import { deleteTrait } from "../api/traits";
 import { deleteTroop } from "../api/troops";
 import { DeleteButton } from "./delete-button";
 import { TraitDialog } from "./trait-dialog";
 import { TroopDialog } from "./troop-dialog";
+
+const GENERATION_STATUS_QUERY_KEY = ["combinations-generation-status"];
+const GENERATION_STATUS_POLL_MS = 2000;
+
+function notifyGenerationFinished(status: CombinationsGenerationStatus) {
+  if (status.state === "succeeded") {
+    toast.success("Combinations generated successfully!");
+  } else if (status.state === "failed") {
+    toast.error(`Failed to generate combinations: ${status.errorMessage}`);
+  }
+}
+
+function getGenerateButtonLabel(status?: CombinationsGenerationStatus) {
+  if (status?.state !== "running") {
+    return "Run Combinations Generation";
+  }
+  if (status.totalCount === 0) {
+    return "Starting generation...";
+  }
+  const percent = Math.floor((status.insertedCount / status.totalCount) * 100);
+  return `Generating size ${status.currentSize}... ${percent}%`;
+}
+
+function getGenerationStatusText(status?: CombinationsGenerationStatus) {
+  switch (status?.state) {
+    case "running":
+      return status.totalCount === 0
+        ? "Preparing..."
+        : `${status.insertedCount.toLocaleString()} / ${status.totalCount.toLocaleString()} combinations (current ones stay live until done)`;
+    case "succeeded":
+      return `Last run finished ${new Date(status.finishedAt).toLocaleString()}`;
+    case "failed":
+      return `Last run failed, previous combinations kept: ${status.errorMessage}`;
+    default:
+      return null;
+  }
+}
 
 export function AdminPanel({
   initialTroops,
@@ -24,21 +65,38 @@ export function AdminPanel({
   initialTroops: TroopWithTraits[];
   initialTraits: Trait[];
 }) {
-  const [isGenerating, setIsGenerating] = useState(false);
   const router = useRouter();
+  const queryClient = useQueryClient();
+
+  const { data: generationStatus } = useQuery({
+    queryKey: GENERATION_STATUS_QUERY_KEY,
+    queryFn: async () => {
+      const previousStatus =
+        queryClient.getQueryData<CombinationsGenerationStatus>(
+          GENERATION_STATUS_QUERY_KEY,
+        );
+      const status = await getCombinationsGenerationStatus();
+      if (previousStatus?.state === "running") {
+        notifyGenerationFinished(status);
+      }
+      return status;
+    },
+    refetchInterval: (query) =>
+      query.state.data?.state === "running" ? GENERATION_STATUS_POLL_MS : false,
+  });
+
+  const isGenerating = generationStatus?.state === "running";
+  const generationStatusText = getGenerationStatusText(generationStatus);
 
   async function handleGenerateCombinations() {
-    setIsGenerating(true);
-    toast.info("Generating combinations... This may take a while.", {
-      duration: 10000,
-    });
     try {
-      await generateCombinations();
-      toast.success("Combinations generated successfully!");
+      const status = await startCombinationsGeneration();
+      queryClient.setQueryData(GENERATION_STATUS_QUERY_KEY, status);
+      toast.info("Generating combinations... This may take a while.", {
+        duration: 10000,
+      });
     } catch {
-      toast.error("Failed to generate combinations.");
-    } finally {
-      setIsGenerating(false);
+      toast.error("Failed to start combinations generation.");
     }
   }
 
@@ -50,13 +108,21 @@ export function AdminPanel({
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between">
-        <Button
-          onClick={handleGenerateCombinations}
-          disabled={isGenerating}
-          variant="destructive"
-        >
-          {isGenerating ? "Generating..." : "Run Combinations Generation"}
-        </Button>
+        <div className="flex flex-col gap-1">
+          <Button
+            onClick={handleGenerateCombinations}
+            disabled={isGenerating}
+            variant="destructive"
+            className="self-start"
+          >
+            {getGenerateButtonLabel(generationStatus)}
+          </Button>
+          {generationStatusText && (
+            <p className="text-muted-foreground text-sm">
+              {generationStatusText}
+            </p>
+          )}
+        </div>
         <Button onClick={handleLogout} variant="outline" size="icon">
           <LogOut className="h-4 w-4" />
         </Button>

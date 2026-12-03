@@ -2,7 +2,7 @@
 import fs from "fs";
 import path from "path";
 
-import { generateAndSaveCombinations } from "@/features/combinations";
+import { regenerateCombinations } from "@/features/combinations";
 import { logger } from "@/lib/logger";
 import { Troop } from "@/types";
 
@@ -192,13 +192,6 @@ async function assignTraitsWithCorrectMapping(
   }
 }
 
-async function seedCombinations(
-  dbTroops: Troop[],
-  troopToTraitMap: Record<number, number[]>,
-) {
-  await generateAndSaveCombinations(dbTroops, troopToTraitMap);
-}
-
 async function main() {
   logger.info("Starting Seed");
 
@@ -218,29 +211,7 @@ async function main() {
     createdTraits,
   );
 
-  const traitSimplifiedMap = createdTraits.reduce(
-    (acc, t) => {
-      acc[t.simplifiedName] = t.id;
-      return acc;
-    },
-    {} as Record<string, number>,
-  );
-
-  const troopNameMap = createIdMap(createdTroops);
-
-  const troopToTraitIds: Record<number, number[]> = {};
-
-  data.troops.forEach((tInput) => {
-    const tId = troopNameMap[tInput.name];
-    if (tId) {
-      const tIds = tInput.traits
-        .map((simplifiedName) => traitSimplifiedMap[simplifiedName])
-        .filter((id): id is number => id !== undefined);
-      troopToTraitIds[tId] = tIds;
-    }
-  });
-
-  await seedCombinations(createdTroops, troopToTraitIds);
+  await regenerateCombinations();
 
   logger.success("Seeding complete");
   process.exit(0);
