@@ -3,7 +3,6 @@
 import { Pencil } from "lucide-react";
 import { ComponentProps, ReactNode } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 import { DeleteButton } from "./delete-button";
@@ -23,17 +22,6 @@ function EditButton({
     >
       <Pencil />
     </Button>
-  );
-}
-
-function HiddenBadge() {
-  return (
-    <Badge
-      variant="secondary"
-      tooltip="Out of rotation: excluded from combinations and the site"
-    >
-      Hidden
-    </Badge>
   );
 }
 
@@ -64,15 +52,12 @@ export function AdminItemRow({
 }) {
   return (
     <div
-      className="col-span-full grid grid-cols-subgrid items-center rounded-lg border p-2 data-hidden:opacity-60"
+      className="col-span-full grid grid-cols-subgrid items-center rounded-lg border p-2 data-hidden:opacity-45"
       data-hidden={isHidden || undefined}
     >
       <div className="flex items-center gap-2">{preview}</div>
       <span className="font-semibold">{name}</span>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {related}
-        {isHidden && <HiddenBadge />}
-      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">{related}</div>
       <div className="flex gap-1">
         <HiddenToggleButton
           isHidden={isHidden}
