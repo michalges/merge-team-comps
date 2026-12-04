@@ -1,20 +1,27 @@
 "use server";
 
+import { getProcessedTraitImages, getProcessedTroopImage } from "@/lib/images";
+
 import { checkAuth } from "./auth";
 
-export async function uploadImage(formData: FormData): Promise<string | null> {
-  await checkAuth();
-
-  const file = formData.get("file") as File;
-  if (!file) {
+async function getUploadedImage(formData: FormData) {
+  const file = formData.get("file");
+  if (!(file instanceof File)) {
     return null;
   }
+  return Buffer.from(await file.arrayBuffer());
+}
 
-  const arrayBuffer = await file.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
+export async function uploadTraitImage(formData: FormData) {
+  await checkAuth();
 
-  const base64 = buffer.toString("base64");
-  const dataUrl = `data:${file.type};base64,${base64}`;
+  const image = await getUploadedImage(formData);
+  return image ? getProcessedTraitImages(image) : null;
+}
 
-  return dataUrl;
+export async function uploadTroopImage(formData: FormData) {
+  await checkAuth();
+
+  const image = await getUploadedImage(formData);
+  return image ? getProcessedTroopImage(image) : null;
 }

@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 
 import { regenerateCombinations } from "@/features/combinations";
+import { getProcessedTraitImages, getProcessedTroopImage } from "@/lib/images";
 import { logger } from "@/lib/logger";
 import { Troop } from "@/types";
 
@@ -38,15 +39,28 @@ interface DbTrait {
   name: string;
 }
 
-function fileToBase64(filePath: string): string {
+function readImageFile(filePath: string) {
   if (!fs.existsSync(filePath)) {
     logger.warn(`File not found: ${filePath}`);
-    return "";
+    return null;
   }
-  const buffer = fs.readFileSync(filePath);
-  const extension = path.extname(filePath).replace(".", "");
-  const mimeType = extension === "webp" ? "image/webp" : "image/png";
-  return `data:${mimeType};base64,${buffer.toString("base64")}`;
+  return fs.readFileSync(filePath);
+}
+
+async function getSeedTraitImages(simplifiedName: string) {
+  const image = readImageFile(
+    path.join(__dirname, "images/traits", `${simplifiedName}.webp`),
+  );
+  return image
+    ? getProcessedTraitImages(image)
+    : { imageUrl: "", whiteImageUrl: "" };
+}
+
+async function getSeedTroopImage(simplifiedName: string) {
+  const image = readImageFile(
+    path.join(__dirname, "images/troops", `${simplifiedName}.png`),
+  );
+  return image ? getProcessedTroopImage(image) : "";
 }
 
 function loadSeedingData(): InputData | null {
@@ -72,19 +86,8 @@ async function clearDatabase() {
 async function seedTraits(inputTraits: InputTrait[]) {
   logger.info("Creating Traits...");
 
-  const valuesToInsert = inputTraits.map((t) => {
-    const colorImagePath = path.join(
-      __dirname,
-      "images/traits/color",
-      `${t.simplifiedName}.webp`,
-    );
-    const whiteImagePath = path.join(
-      __dirname,
-      "images/traits/white",
-      `${t.simplifiedName}.webp`,
-    );
-
-    return {
+  const valuesToInsert = await Promise.all(
+    inputTraits.map(async (t) => ({
       name: t.name,
       simplifiedName: t.simplifiedName,
       maxCount: t.maxCount,
@@ -92,10 +95,9 @@ async function seedTraits(inputTraits: InputTrait[]) {
       description: t.description ?? null,
       descriptionActive: t.active ?? null,
       descriptionMaxed: t.maxed ?? null,
-      imageUrl: fileToBase64(colorImagePath),
-      whiteImageUrl: fileToBase64(whiteImagePath),
-    };
-  });
+      ...(await getSeedTraitImages(t.simplifiedName)),
+    })),
+  );
 
   const created = await db
     .insert(schema.traits)
@@ -109,21 +111,15 @@ async function seedTraits(inputTraits: InputTrait[]) {
 async function seedTroops(inputTroops: InputTroop[]) {
   logger.info("Creating Troops...");
 
-  const valuesToInsert = inputTroops.map((troop) => {
-    const troopPath = path.join(
-      __dirname,
-      "images/troops",
-      `${troop.simplifiedName}.png`,
-    );
-
-    return {
+  const valuesToInsert = await Promise.all(
+    inputTroops.map(async (troop) => ({
       name: troop.name,
       simplifiedName: troop.simplifiedName,
       description: troop.description ?? null,
       elixir: troop.elixir,
-      imageUrl: fileToBase64(troopPath),
-    };
-  });
+      imageUrl: await getSeedTroopImage(troop.simplifiedName),
+    })),
+  );
 
   const created = await db
     .insert(schema.troops)

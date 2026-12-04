@@ -30,7 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Trait, TroopWithTraits } from "@/types";
 
 import { createTroop, updateTroop } from "../api/troops";
-import { uploadImage } from "../api/upload";
+import { uploadTroopImage } from "../api/upload";
 
 const troopSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -38,7 +38,6 @@ const troopSchema = z.object({
   elixir: z.number().int().min(1, "Elixir must be at least 1"),
   description: z.string(),
   traitIds: z.array(z.number()),
-  imageUrl: z.string().nullable().optional(),
 });
 
 type TroopFormValues = z.infer<typeof troopSchema>;
@@ -54,10 +53,11 @@ export function TroopDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(
-    troop?.imageUrl || null,
+  const [processedImageUrl, setProcessedImageUrl] = useState<string | null>(
+    null,
   );
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const previewUrl = processedImageUrl ?? troop?.imageUrl;
 
   const form = useForm<TroopFormValues>({
     resolver: zodResolver(troopSchema),
@@ -67,36 +67,36 @@ export function TroopDialog({
       elixir: troop?.elixir || 1,
       description: troop?.description ?? "",
       traitIds: troop?.traits?.map((t) => t.id) || [],
-      imageUrl: troop?.imageUrl || "",
     },
   });
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      setPreviewUrl(URL.createObjectURL(file));
+  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    setIsProcessingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      setProcessedImageUrl(await uploadTroopImage(formData));
+    } catch {
+      toast.error("Failed to process image");
+    } finally {
+      setIsProcessingImage(false);
     }
   }
 
   async function onSubmit(data: TroopFormValues) {
-    if (!troop && !selectedFile) {
+    if (!troop && !processedImageUrl) {
       toast.error("Image is required for new troops");
       return;
     }
 
     setIsSaving(true);
     try {
-      let finalImageUrl = data.imageUrl || "";
-
-      if (selectedFile) {
-        const formData = new FormData();
-        formData.append("file", selectedFile);
-        const uploadedUrl = await uploadImage(formData);
-        if (uploadedUrl) {
-          finalImageUrl = uploadedUrl;
-        }
-      }
+      const finalImageUrl = processedImageUrl ?? troop?.imageUrl ?? "";
 
       if (troop) {
         await updateTroop(troop.id, {
@@ -126,8 +126,7 @@ export function TroopDialog({
         setOpen(newOpen);
         if (!newOpen) {
           form.reset();
-          setSelectedFile(null);
-          setPreviewUrl(troop?.imageUrl || null);
+          setProcessedImageUrl(null);
         }
       }}
     >
@@ -172,6 +171,11 @@ export function TroopDialog({
                   onChange={handleFileChange}
                 />
               </div>
+              {isProcessingImage && (
+                <p className="text-muted-foreground text-xs">
+                  Processing image...
+                </p>
+              )}
             </FormItem>
 
             <FormField
@@ -279,7 +283,7 @@ export function TroopDialog({
             />
 
             <DialogFooter>
-              <Button type="submit" disabled={isSaving}>
+              <Button type="submit" disabled={isSaving || isProcessingImage}>
                 {isSaving
                   ? "Saving..."
                   : troop

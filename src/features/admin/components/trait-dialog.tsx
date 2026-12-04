@@ -31,7 +31,7 @@ import { Trait } from "@/types";
 import { getTraitsActivation } from "@/utils/getTraitsActivation";
 
 import { createTrait, updateTrait } from "../api/traits";
-import { uploadImage } from "../api/upload";
+import { uploadTraitImage } from "../api/upload";
 
 const traitSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -46,8 +46,6 @@ const traitSchema = z.object({
       (color) => getNormalizedHexColor(color) !== null,
       "Enter a hex color, e.g. #a58cfc",
     ),
-  imageUrl: z.string().nullable().optional(),
-  whiteImageUrl: z.string().nullable().optional(),
 });
 
 type TraitFormValues = z.infer<typeof traitSchema>;
@@ -68,15 +66,14 @@ export function TraitDialog({
   const [open, setOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const [selectedColorFile, setSelectedColorFile] = useState<File | null>(null);
-  const [colorPreviewUrl, setColorPreviewUrl] = useState<string | null>(
-    trait?.imageUrl || null,
-  );
-
-  const [selectedWhiteFile, setSelectedWhiteFile] = useState<File | null>(null);
-  const [whitePreviewUrl, setWhitePreviewUrl] = useState<string | null>(
-    trait?.whiteImageUrl || null,
-  );
+  const [processedImages, setProcessedImages] = useState<{
+    imageUrl: string;
+    whiteImageUrl: string;
+  } | null>(null);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const colorPreviewUrl = processedImages?.imageUrl ?? trait?.imageUrl;
+  const whitePreviewUrl =
+    processedImages?.whiteImageUrl ?? trait?.whiteImageUrl;
 
   const form = useForm<TraitFormValues>({
     resolver: zodResolver(traitSchema),
@@ -88,67 +85,53 @@ export function TraitDialog({
       descriptionMaxed: trait?.descriptionMaxed ?? "",
       maxCount: trait?.maxCount || 4,
       color: trait?.color || "#000000",
-      imageUrl: trait?.imageUrl || "",
-      whiteImageUrl: trait?.whiteImageUrl || "",
     },
   });
 
   const hasActiveTier = getHasActiveTier(
     useWatch({ control: form.control, name: "maxCount" }),
   );
+  const watchedColor = useWatch({ control: form.control, name: "color" });
 
-  function handleColorFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedColorFile(file);
-      setColorPreviewUrl(URL.createObjectURL(file));
+  async function handleImageFileChange(
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
     }
-  }
 
-  function handleWhiteFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedWhiteFile(file);
-      setWhitePreviewUrl(URL.createObjectURL(file));
+    setIsProcessingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const images = await uploadTraitImage(formData);
+      if (images) {
+        setProcessedImages(images);
+      }
+    } catch {
+      toast.error("Failed to process image");
+    } finally {
+      setIsProcessingImage(false);
     }
   }
 
   async function onSubmit(data: TraitFormValues) {
-    if (!trait && (!selectedColorFile || !selectedWhiteFile)) {
-      toast.error("Both color and white images are required for new traits");
+    if (!trait && !processedImages) {
+      toast.error("An image is required for new traits");
       return;
     }
 
     setIsSaving(true);
     try {
-      let finalImageUrl = data.imageUrl || "";
-      let finalWhiteImageUrl = data.whiteImageUrl || "";
-
-      if (selectedColorFile) {
-        const formData = new FormData();
-        formData.append("file", selectedColorFile);
-        const uploadedUrl = await uploadImage(formData);
-        if (uploadedUrl) {
-          finalImageUrl = uploadedUrl;
-        }
-      }
-
-      if (selectedWhiteFile) {
-        const formData = new FormData();
-        formData.append("file", selectedWhiteFile);
-        const uploadedUrl = await uploadImage(formData);
-        if (uploadedUrl) {
-          finalWhiteImageUrl = uploadedUrl;
-        }
-      }
-
       const traitData = {
         ...data,
         descriptionActive: getHasActiveTier(data.maxCount)
           ? data.descriptionActive
           : null,
-        imageUrl: finalImageUrl,
-        whiteImageUrl: finalWhiteImageUrl,
+        imageUrl: processedImages?.imageUrl ?? trait?.imageUrl ?? "",
+        whiteImageUrl:
+          processedImages?.whiteImageUrl ?? trait?.whiteImageUrl ?? "",
       };
 
       if (trait) {
@@ -173,10 +156,7 @@ export function TraitDialog({
         setOpen(newOpen);
         if (!newOpen) {
           form.reset();
-          setSelectedColorFile(null);
-          setSelectedWhiteFile(null);
-          setColorPreviewUrl(trait?.imageUrl || null);
-          setWhitePreviewUrl(trait?.whiteImageUrl || null);
+          setProcessedImages(null);
         }
       }}
     >
@@ -195,19 +175,19 @@ export function TraitDialog({
           >
             <div className="grid grid-cols-2 gap-4">
               <FormItem>
-                <FormLabel>Color Image</FormLabel>
+                <FormLabel>Image</FormLabel>
                 <div>
                   <label
-                    htmlFor="trait-color-image-upload"
+                    htmlFor="trait-image-upload"
                     className="bg-input/30 hover:bg-muted/80 border-input relative flex aspect-5/2 w-full cursor-pointer items-center justify-center rounded-lg border transition"
-                    title="Click to upload color image"
+                    title="Click to upload image"
                   >
                     {colorPreviewUrl ? (
                       <Image
                         src={colorPreviewUrl}
-                        alt="Color Preview"
+                        alt="Color preview"
                         fill
-                        className="object-contain p-1"
+                        className="object-contain p-2"
                       />
                     ) : (
                       <div className="text-muted-foreground flex flex-col items-center justify-center p-2 text-center text-xs">
@@ -217,47 +197,44 @@ export function TraitDialog({
                     )}
                   </label>
                   <input
-                    id="trait-color-image-upload"
+                    id="trait-image-upload"
                     type="file"
                     accept="image/*"
                     className="sr-only"
-                    onChange={handleColorFileChange}
+                    onChange={handleImageFileChange}
                   />
                 </div>
               </FormItem>
 
               <FormItem>
-                <FormLabel>White Image</FormLabel>
-                <div>
-                  <label
-                    htmlFor="trait-white-image-upload"
-                    className="bg-input/30 hover:bg-muted/80 border-input relative flex aspect-5/2 w-full cursor-pointer items-center justify-center rounded-lg border transition"
-                    title="Click to upload white image"
-                  >
-                    {whitePreviewUrl ? (
-                      <Image
-                        src={whitePreviewUrl}
-                        alt="White Preview"
-                        fill
-                        className="object-contain p-1"
-                      />
-                    ) : (
-                      <div className="text-muted-foreground flex flex-col items-center justify-center p-2 text-center text-xs">
-                        <span>Click to</span>
-                        <span>upload image</span>
-                      </div>
-                    )}
-                  </label>
-                  <input
-                    id="trait-white-image-upload"
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    onChange={handleWhiteFileChange}
-                  />
+                <FormLabel>White Variant (generated)</FormLabel>
+                <div
+                  className="border-input relative flex aspect-5/2 w-full items-center justify-center rounded-lg border"
+                  style={{
+                    backgroundColor:
+                      getNormalizedHexColor(watchedColor) ?? undefined,
+                  }}
+                >
+                  {whitePreviewUrl ? (
+                    <Image
+                      src={whitePreviewUrl}
+                      alt="White variant preview"
+                      fill
+                      className="object-contain p-2"
+                    />
+                  ) : (
+                    <span className="text-muted-foreground p-2 text-center text-xs">
+                      Generated from the image
+                    </span>
+                  )}
                 </div>
               </FormItem>
             </div>
+            {isProcessingImage && (
+              <p className="text-muted-foreground -mt-2 text-xs">
+                Processing image...
+              </p>
+            )}
 
             <FormField
               control={form.control}
@@ -399,7 +376,7 @@ export function TraitDialog({
             />
 
             <DialogFooter>
-              <Button type="submit" disabled={isSaving}>
+              <Button type="submit" disabled={isSaving || isProcessingImage}>
                 {isSaving
                   ? "Saving..."
                   : trait
