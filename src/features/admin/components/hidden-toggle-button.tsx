@@ -34,13 +34,12 @@ export function HiddenToggleButton({
   return (
     <Button
       type="button"
-      variant="outline"
-      size="sm"
+      variant="ghost"
+      size="icon-lg"
       disabled={isToggling}
       onClick={handleToggle}
       aria-label={isHidden ? `Show ${itemName}` : `Hide ${itemName}`}
       title={isHidden ? "Show (back in rotation)" : "Hide (out of rotation)"}
-      className="px-4"
     >
       {isHidden ? <EyeOff /> : <Eye />}
     </Button>

@@ -43,12 +43,14 @@ export function DeleteButton({
       <AlertDialogTrigger asChild>
         <Button
           type="button"
-          variant="destructive"
-          size="sm"
+          variant="ghost"
+          size="icon-lg"
           disabled={isDeleting}
-          className="px-4"
+          aria-label={`Delete ${itemName}`}
+          title="Delete"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 />
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

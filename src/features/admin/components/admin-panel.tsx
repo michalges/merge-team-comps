@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { CSSProperties } from "react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -27,8 +26,7 @@ import {
 } from "../api/combinations";
 import { deleteTrait, setTraitHidden } from "../api/traits";
 import { deleteTroop, setTroopHidden } from "../api/troops";
-import { DeleteButton } from "./delete-button";
-import { HiddenToggleButton } from "./hidden-toggle-button";
+import { AdminItemList, AdminItemRow } from "./admin-item-list";
 import { TraitDialog } from "./trait-dialog";
 import { TroopDialog } from "./troop-dialog";
 
@@ -63,17 +61,6 @@ function getCountLabel(items: { isHidden: boolean }[]) {
   return hiddenCount > 0
     ? `${items.length - hiddenCount} active, ${hiddenCount} hidden`
     : `${items.length}`;
-}
-
-function HiddenBadge() {
-  return (
-    <Badge
-      variant="secondary"
-      tooltip="Out of rotation: excluded from combinations and the site"
-    >
-      Hidden
-    </Badge>
-  );
 }
 
 function ImagePreview({
@@ -147,13 +134,13 @@ function TraitTroopAvatars({ troops }: { troops: TroopWithTraits[] }) {
         <Tooltip key={troop.id}>
           <TooltipTrigger asChild>
             <span
-              className="ring-card rounded-full ring-2 data-hidden:opacity-40 data-hidden:grayscale"
+              className="ring-card outline-border relative rounded-full ring-2 outline-1 outline-offset-2 transition hover:-translate-y-0.5 hover:scale-110 data-hidden:opacity-40 data-hidden:grayscale"
               data-hidden={troop.isHidden || undefined}
             >
               <ImagePreview
                 src={troop.imageUrl}
                 alt={troop.name}
-                className="size-6 rounded-full"
+                className="size-7 rounded-full"
                 imageClassName="scale-125 object-cover object-top"
               />
             </span>
@@ -295,45 +282,33 @@ export function AdminPanel({
             </TroopDialog>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col gap-2">
+            <AdminItemList>
               {initialTroops.map((troop) => (
-                <div
+                <AdminItemRow
                   key={troop.id}
-                  className="flex items-center justify-between rounded-lg border p-2 data-hidden:opacity-60"
-                  data-hidden={troop.isHidden || undefined}
-                >
-                  <div className="flex items-center gap-2">
+                  name={troop.name}
+                  isHidden={troop.isHidden}
+                  preview={
                     <ImagePreview
                       src={troop.imageUrl}
                       alt={troop.name}
                       className="size-10 rounded-full"
                       imageClassName="scale-125 object-cover object-top"
                     />
-                    <span className="font-semibold">{troop.name}</span>
-                    <TroopTraitIcons traits={troop.traits ?? []} />
-                    {troop.isHidden && <HiddenBadge />}
-                  </div>
-                  <div className="flex gap-2">
-                    <HiddenToggleButton
-                      isHidden={troop.isHidden}
-                      onToggle={(isHidden) =>
-                        setTroopHidden(troop.id, isHidden)
-                      }
-                      itemName={troop.name}
-                    />
+                  }
+                  related={<TroopTraitIcons traits={troop.traits ?? []} />}
+                  onToggleHidden={(isHidden) =>
+                    setTroopHidden(troop.id, isHidden)
+                  }
+                  onDelete={() => deleteTroop(troop.id)}
+                  renderEditDialog={(trigger) => (
                     <TroopDialog troop={troop} allTraits={initialTraits}>
-                      <Button variant="outline" size="sm" className="px-4">
-                        Edit
-                      </Button>
+                      {trigger}
                     </TroopDialog>
-                    <DeleteButton
-                      onDelete={() => deleteTroop(troop.id)}
-                      itemName={troop.name}
-                    />
-                  </div>
-                </div>
+                  )}
+                />
               ))}
-            </div>
+            </AdminItemList>
           </CardContent>
         </Card>
 
@@ -347,59 +322,44 @@ export function AdminPanel({
             </TraitDialog>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col gap-2">
+            <AdminItemList>
               {initialTraits.map((trait) => (
-                <div
+                <AdminItemRow
                   key={trait.id}
-                  className="flex items-center justify-between rounded-lg border p-2 data-hidden:opacity-60"
-                  data-hidden={trait.isHidden || undefined}
-                >
-                  <div className="flex items-center gap-2">
-                    <ImagePreview
-                      src={trait.imageUrl}
-                      alt={trait.name}
-                      className="size-8"
-                      imageClassName="p-1"
-                    />
-                    <ImagePreview
-                      src={trait.whiteImageUrl}
-                      alt={`${trait.name} (white)`}
-                      className="size-8"
-                      imageClassName="p-1"
-                      style={{ backgroundColor: trait.color }}
-                    />
-                    <span
-                      className="w-24 truncate font-semibold"
-                      title={trait.name}
-                    >
-                      {trait.name}
-                    </span>
+                  name={trait.name}
+                  isHidden={trait.isHidden}
+                  preview={
+                    <>
+                      <ImagePreview
+                        src={trait.imageUrl}
+                        alt={trait.name}
+                        className="size-8"
+                        imageClassName="p-1"
+                      />
+                      <ImagePreview
+                        src={trait.whiteImageUrl}
+                        alt={`${trait.name} (white)`}
+                        className="size-8"
+                        imageClassName="p-1"
+                        style={{ backgroundColor: trait.color }}
+                      />
+                    </>
+                  }
+                  related={
                     <TraitTroopAvatars
                       troops={getTraitTroops(initialTroops, trait.id)}
                     />
-                    {trait.isHidden && <HiddenBadge />}
-                  </div>
-                  <div className="flex gap-2">
-                    <HiddenToggleButton
-                      isHidden={trait.isHidden}
-                      onToggle={(isHidden) =>
-                        setTraitHidden(trait.id, isHidden)
-                      }
-                      itemName={trait.name}
-                    />
-                    <TraitDialog trait={trait}>
-                      <Button variant="outline" size="sm" className="px-4">
-                        Edit
-                      </Button>
-                    </TraitDialog>
-                    <DeleteButton
-                      onDelete={() => deleteTrait(trait.id)}
-                      itemName={trait.name}
-                    />
-                  </div>
-                </div>
+                  }
+                  onToggleHidden={(isHidden) =>
+                    setTraitHidden(trait.id, isHidden)
+                  }
+                  onDelete={() => deleteTrait(trait.id)}
+                  renderEditDialog={(trigger) => (
+                    <TraitDialog trait={trait}>{trigger}</TraitDialog>
+                  )}
+                />
               ))}
-            </div>
+            </AdminItemList>
           </CardContent>
         </Card>
       </div>
