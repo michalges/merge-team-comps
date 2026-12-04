@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import { useFilters } from "@/hooks/use-filters";
 import { Trait, TroopWithTraits } from "@/types";
 
@@ -21,18 +19,6 @@ export function SidebarFilterList({
   troops: TroopWithTraits[];
 }) {
   const { filters, sorting } = useFilters();
-  const [openBox, setOpenBox] = useState<string | null>("Traits");
-
-  function handleOpenChange(label: string) {
-    return function (isOpen: boolean) {
-      if (isOpen) {
-        setOpenBox(label);
-      } else if (openBox === label) {
-        setOpenBox(null);
-      }
-    };
-  }
-
   const filterBoxes = [
     {
       label: "Sort by",
@@ -77,8 +63,7 @@ export function SidebarFilterList({
           key={label}
           label={label}
           isActive={isActive}
-          open={openBox === label}
-          onOpenChange={handleOpenChange(label)}
+          defaultOpen={label === "Traits"}
         >
           {content}
         </SidebarBox>

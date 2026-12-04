@@ -17,26 +17,17 @@ import { cn } from "@/lib/utils";
 
 export function SidebarBox({
   label,
-  open,
-  onOpenChange,
   defaultOpen = false,
   isActive = false,
   children,
 }: {
   label: string;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
   defaultOpen?: boolean;
   isActive?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={onOpenChange}
-      defaultOpen={defaultOpen}
-      className="group/collapsible"
-    >
+    <Collapsible defaultOpen={defaultOpen} className="group/collapsible">
       <SidebarGroup className="bg-sidebar-accent gap-1 rounded-lg group-data-[state=open]/collapsible:pb-2">
         <SidebarGroupLabel asChild className="px-0">
           <CollapsibleTrigger>
