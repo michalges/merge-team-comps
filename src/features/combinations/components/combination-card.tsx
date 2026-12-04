@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ImageBadge } from "@/components/ui/image-badge";
 import { useFilters } from "@/hooks/use-filters";
 import { CombinationWithRelations } from "@/types";
+import { getTraitActivation } from "@/utils/getTraitsActivation";
 
 import { ShareCombinationDialog } from "./share-combination-dialog";
 import { TraitItem } from "./trait-item";
@@ -95,34 +96,26 @@ function Troops({ combination }: { combination: CombinationWithRelations }) {
   );
 }
 
-function Traits({ combination }: { combination: CombinationWithRelations }) {
-  const weights = [
-    { value: 4, max: 4 },
-    { value: 2, max: 2 },
-    { value: 3, max: 4 },
-    { value: 2, max: 4 },
-    { value: 1, max: 4 },
-    { value: 1, max: 2 },
-    { value: 0, max: 4 },
-    { value: 0, max: 2 },
-  ];
+type CombinationTrait = NonNullable<CombinationWithRelations["traits"]>[number];
 
-  const traits = (combination.traits ? [...combination.traits] : []).sort(
-    (a, b) => {
-      const indexA = weights.findIndex(
-        (weight) => weight.value === a.traitCount && weight.max === a.maxCount,
-      );
+function getIsTraitActive(trait: CombinationTrait) {
+  const { label } = getTraitActivation(trait.traitCount, trait.maxCount);
+  return label === "Active" || label === "Maxed";
+}
 
-      const indexB = weights.findIndex(
-        (weight) => weight.value === b.traitCount && weight.max === b.maxCount,
-      );
-
-      const rankA = indexA === -1 ? Infinity : indexA;
-      const rankB = indexB === -1 ? Infinity : indexB;
-
-      return rankA - rankB;
-    },
+function compareCombinationTraits(
+  first: CombinationTrait,
+  second: CombinationTrait,
+) {
+  return (
+    Number(getIsTraitActive(second)) - Number(getIsTraitActive(first)) ||
+    second.traitCount - first.traitCount ||
+    first.name.localeCompare(second.name)
   );
+}
+
+function Traits({ combination }: { combination: CombinationWithRelations }) {
+  const traits = (combination.traits ?? []).toSorted(compareCombinationTraits);
 
   return (
     <div className="flex w-full flex-wrap items-center justify-center gap-1.5">
