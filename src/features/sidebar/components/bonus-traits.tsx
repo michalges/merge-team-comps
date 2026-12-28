@@ -1,51 +1,74 @@
 "use client";
 
-import {
-  MultiSelect,
-  MultiSelectContent,
-  MultiSelectGroup,
-  MultiSelectItem,
-  MultiSelectTrigger,
-  MultiSelectValue,
-} from "@/components/ui/multi-select";
+import { Minus, Plus } from "lucide-react";
+import Image from "next/image";
+
+import { Button } from "@/components/ui/button";
 import { useFilters } from "@/hooks/use-filters";
+import { cn } from "@/lib/utils";
 import type { Trait } from "@/types";
 
 export function BonusTraits({ traits }: { traits: Trait[] }) {
-  const { filters, setBonusTraits } = useFilters();
-
-  const options = traits.map((trait) => ({
-    label: trait.name,
-    value: trait.id.toString(),
-  }));
-
   return (
     <div className="flex flex-col gap-2">
       <span className="text-muted-foreground text-xs">
         Bonus traits from rulers/modifiers
       </span>
-      <MultiSelect
-        onValuesChange={(value) => setBonusTraits(value)}
-        values={filters.bonusTraits.map((id) => id.toString())}
+      <div className="space-y-1">
+        {traits.map((trait) => (
+          <BonusTraitStepper key={trait.id} trait={trait} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BonusTraitStepper({ trait }: { trait: Trait }) {
+  const { filters, setBonusTraitCount } = useFilters();
+  const count =
+    filters.bonusTraits.find((bonusTrait) => bonusTrait.id === trait.id)
+      ?.count ?? 0;
+
+  return (
+    <div
+      className={cn(
+        "bg-sidebar flex items-center gap-2 rounded-lg py-1 pr-1 pl-2",
+        count > 0 && "bg-sidebar/50 ring-border ring-1 ring-inset",
+      )}
+    >
+      <Image
+        src={trait.imageUrl}
+        width={64}
+        height={64}
+        alt=""
+        className="size-4 object-contain"
+      />
+      <p className="grow text-xs font-medium">{trait.name}</p>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Remove bonus ${trait.name}`}
+        disabled={count === 0}
+        onClick={() => setBonusTraitCount(trait.id, count - 1)}
       >
-        <MultiSelectTrigger className="w-full">
-          <MultiSelectValue
-            placeholder="Select traits..."
-            overflowBehavior="cutoff"
-          />
-        </MultiSelectTrigger>
-        <MultiSelectContent search={false}>
-          <MultiSelectGroup>
-            {options
-              .sort((a, b) => a.label.localeCompare(b.label))
-              .map((option) => (
-                <MultiSelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </MultiSelectItem>
-              ))}
-          </MultiSelectGroup>
-        </MultiSelectContent>
-      </MultiSelect>
+        <Minus />
+      </Button>
+      <span
+        className={cn(
+          "min-w-4 text-center text-xs tabular-nums",
+          count === 0 && "text-muted-foreground",
+        )}
+      >
+        {count}
+      </span>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Add bonus ${trait.name}`}
+        onClick={() => setBonusTraitCount(trait.id, count + 1)}
+      >
+        <Plus />
+      </Button>
     </div>
   );
 }

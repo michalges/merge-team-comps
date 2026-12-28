@@ -13,11 +13,12 @@ export type CombinationWithRelations = Combination & {
 };
 
 export type RequiredTrait = { id: number; count: number };
+export type BonusTrait = { id: number; count: number };
 export interface Filters {
   teamSize: number;
   minActive2Traits: number | null;
   minActive4Traits: number | null;
-  bonusTraits: number[];
+  bonusTraits: BonusTrait[];
   requiredTraits: RequiredTrait[];
   requiredTroops: number[];
   bannedTroops: number[];

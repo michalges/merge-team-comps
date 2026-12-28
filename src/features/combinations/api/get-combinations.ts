@@ -49,16 +49,45 @@ export async function getCombinations(options?: {
       conditions.push(eq(combinations.teamSize, options.filters.teamSize));
     }
 
-    const bonusCondition =
-      bonusTraits.length > 0
-        ? inArray(traitsToCombinations.traitId, bonusTraits)
-        : sql`FALSE`;
-    const effectiveCountSql = sql<number>`${traitsToCombinations.traitCount} + (CASE WHEN ${bonusCondition} THEN 1 ELSE 0 END)`;
+    const effectiveCountSql = bonusTraits.reduce(
+      (countSql, trait) =>
+        sql<number>`${countSql} + (CASE WHEN ${eq(traitsToCombinations.traitId, trait.id)} THEN ${trait.count}::int ELSE 0 END)`,
+      sql<number>`${traitsToCombinations.traitCount}`,
+    );
+
+    /** Counts bonus traits in range that no troop in the combination has. */
+    function getBonusOnlyTraitCountSql(
+      minTraitCount: number,
+      maxTraitCount: number,
+    ) {
+      const traitIdsInRange = bonusTraits
+        .filter(
+          (trait) =>
+            trait.count >= minTraitCount && trait.count <= maxTraitCount,
+        )
+        .map((trait) => trait.id);
+
+      if (traitIdsInRange.length === 0) {
+        return sql<number>`0`;
+      }
+
+      const presentTraitCountSubquery = db
+        .select({ value: count() })
+        .from(traitsToCombinations)
+        .where(
+          and(
+            eq(traitsToCombinations.combinationId, combinations.id),
+            inArray(traitsToCombinations.traitId, traitIdsInRange),
+          ),
+        );
+
+      return sql<number>`${traitIdsInRange.length}::int - ${presentTraitCountSubquery}`;
+    }
 
     function hasTraitQuantityInRange(
       requiredQuantity: number,
       minTraitCount: number,
-      maxTraitCount?: number,
+      maxTraitCount = Infinity,
     ) {
       const traitCountSubquery = db
         .select({ value: count() })
@@ -67,13 +96,13 @@ export async function getCombinations(options?: {
           and(
             eq(traitsToCombinations.combinationId, combinations.id),
             gte(effectiveCountSql, minTraitCount),
-            maxTraitCount !== undefined
+            Number.isFinite(maxTraitCount)
               ? lte(effectiveCountSql, maxTraitCount)
               : undefined,
           ),
         );
 
-      return gte(traitCountSubquery, requiredQuantity);
+      return sql`${traitCountSubquery} + ${getBonusOnlyTraitCountSql(minTraitCount, maxTraitCount)} >= ${requiredQuantity}`;
     }
 
     if (options.filters?.requiredTroops?.length) {
@@ -132,10 +161,12 @@ export async function getCombinations(options?: {
 
     if (options.filters?.requiredTraits?.length) {
       options.filters.requiredTraits.forEach((trait) => {
-        const isBonus = bonusTraits.includes(trait.id);
+        const bonusCount =
+          bonusTraits.find((bonusTrait) => bonusTrait.id === trait.id)?.count ??
+          0;
 
         if (trait.count === 0) {
-          if (isBonus) {
+          if (bonusCount > 0) {
             conditions.push(sql`1=0`);
           } else {
             const traitExistsSubquery = db
@@ -152,7 +183,7 @@ export async function getCombinations(options?: {
           return;
         }
 
-        const neededDbCount = isBonus ? trait.count - 1 : trait.count;
+        const neededDbCount = trait.count - bonusCount;
         if (neededDbCount <= 0) {
           return; // Requirement already met by bonus
         }
@@ -241,33 +272,33 @@ export async function getCombinations(options?: {
     },
   });
 
-  const bonusTraitsIds = options?.filters?.bonusTraits || [];
+  const bonusTraitCounts = new Map(
+    options?.filters?.bonusTraits.map((trait) => [trait.id, trait.count]),
+  );
   const bonusTraitsData =
-    bonusTraitsIds.length > 0
+    bonusTraitCounts.size > 0
       ? await db.query.traits.findMany({
-          where: inArray(traits.id, bonusTraitsIds),
+          where: inArray(traits.id, [...bonusTraitCounts.keys()]),
         })
       : [];
 
   const formattedData = rawData.map((combination) => {
-    const bonusMap = new Map(bonusTraitsData.map((t) => [t.id, t]));
-
-    const existingTraits = combination.traitsToCombinations.map((joinEntry) => {
-      const isBonus = bonusMap.has(joinEntry.trait.id);
-      if (isBonus) {
-        bonusMap.delete(joinEntry.trait.id);
-      }
-
-      return {
+    const existingTraits = combination.traitsToCombinations.map(
+      (joinEntry) => ({
         ...joinEntry.trait,
-        traitCount: joinEntry.traitCount + (isBonus ? 1 : 0),
-      };
-    });
+        traitCount:
+          joinEntry.traitCount +
+          (bonusTraitCounts.get(joinEntry.trait.id) ?? 0),
+      }),
+    );
 
-    const bonusOnlyTraits = Array.from(bonusMap.values()).map((t) => ({
-      ...t,
-      traitCount: 1,
-    }));
+    const existingTraitIds = new Set(existingTraits.map((trait) => trait.id));
+    const bonusOnlyTraits = bonusTraitsData
+      .filter((trait) => !existingTraitIds.has(trait.id))
+      .map((trait) => ({
+        ...trait,
+        traitCount: bonusTraitCounts.get(trait.id) ?? 0,
+      }));
 
     return {
       id: combination.id,
@@ -282,6 +313,7 @@ export async function getCombinations(options?: {
         elixir: joinEntry.troop.elixir,
         imageUrl: joinEntry.troop.imageUrl,
         isHidden: joinEntry.troop.isHidden,
+        isUnlockable: joinEntry.troop.isUnlockable,
         traits: joinEntry.troop.traitsToTroops
           .map((link) => link.trait)
           .filter((trait) => !trait.isHidden),

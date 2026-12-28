@@ -26,6 +26,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Trait, TroopWithTraits } from "@/types";
 
@@ -37,6 +38,7 @@ const troopSchema = z.object({
   simplifiedName: z.string().min(1, "Simplified name is required"),
   elixir: z.number().int().min(1, "Elixir must be at least 1"),
   description: z.string(),
+  isUnlockable: z.boolean(),
   traitIds: z.array(z.number()),
 });
 
@@ -66,6 +68,7 @@ export function TroopDialog({
       simplifiedName: troop?.simplifiedName || "",
       elixir: troop?.elixir || 1,
       description: troop?.description ?? "",
+      isUnlockable: troop?.isUnlockable ?? false,
       traitIds: troop?.traits?.map((t) => t.id) || [],
     },
   });
@@ -241,6 +244,24 @@ export function TroopDialog({
                     />
                   </FormControl>
                   <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="isUnlockable"
+              render={({ field }) => (
+                <FormItem className="flex items-center justify-between">
+                  <FormLabel>
+                    Unlockable (locked in the shop at start)
+                  </FormLabel>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
                 </FormItem>
               )}
             />

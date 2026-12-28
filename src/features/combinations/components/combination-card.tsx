@@ -1,6 +1,6 @@
 "use client";
 
-import { Share2 } from "lucide-react";
+import { Lock, Share2 } from "lucide-react";
 import Image from "next/image";
 
 import { TroopInfoCard } from "@/components/troop-info-card";
@@ -76,7 +76,7 @@ function Troops({ combination }: { combination: CombinationWithRelations }) {
       {combination.troops?.map((troop) => {
         return (
           <TroopInfoCard key={troop.simplifiedName} troop={troop} asChild>
-            <div className="shrink basis-16">
+            <div className="relative shrink basis-16">
               {troop.imageUrl ? (
                 <Image
                   src={troop.imageUrl}
@@ -88,11 +88,24 @@ function Troops({ combination }: { combination: CombinationWithRelations }) {
               ) : (
                 <div>No Image</div>
               )}
+              {troop.isUnlockable && <UnlockableIcon />}
             </div>
           </TroopInfoCard>
         );
       })}
     </div>
+  );
+}
+
+function UnlockableIcon() {
+  return (
+    <span
+      role="img"
+      aria-label="Unlockable"
+      className="absolute -top-1 -right-1 flex size-4.5 items-center justify-center rounded-full border border-white/40 bg-black text-white"
+    >
+      <Lock className="size-2.5" strokeWidth={3} />
+    </span>
   );
 }
 

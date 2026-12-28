@@ -20,6 +20,7 @@ export async function createTroop(data: {
   simplifiedName: string;
   description: string | null;
   elixir: number;
+  isUnlockable: boolean;
   traitIds: number[];
   imageUrl: string;
 }) {
@@ -32,6 +33,7 @@ export async function createTroop(data: {
       simplifiedName: data.simplifiedName,
       description: getNullableText(data.description),
       elixir: data.elixir,
+      isUnlockable: data.isUnlockable,
       imageUrl: data.imageUrl,
     })
     .returning();
@@ -57,6 +59,7 @@ export async function updateTroop(
     simplifiedName: string;
     description: string | null;
     elixir: number;
+    isUnlockable: boolean;
     traitIds: number[];
     imageUrl?: string | null;
   },
@@ -70,6 +73,7 @@ export async function updateTroop(
       simplifiedName: data.simplifiedName,
       description: getNullableText(data.description),
       elixir: data.elixir,
+      isUnlockable: data.isUnlockable,
       imageUrl: data.imageUrl || undefined,
     })
     .where(eq(troops.id, id));

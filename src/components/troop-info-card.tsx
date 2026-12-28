@@ -1,8 +1,10 @@
+import { Lock } from "lucide-react";
 import { ReactNode } from "react";
 
 import { TroopWithTraits } from "@/types";
 
 import { DescriptionText } from "./description-text";
+import { Badge } from "./ui/badge";
 import { ImageBadge } from "./ui/image-badge";
 import { InfoCard, InfoCardContent, InfoCardTrigger } from "./ui/info-card";
 
@@ -38,6 +40,11 @@ export function TroopInfoCard({
                 text={trait.name}
               />
             ))}
+            {troop.isUnlockable && (
+              <Badge>
+                <Lock /> Unlockable
+              </Badge>
+            )}
           </div>
           <p className="font-bold">{troop.name}</p>
           <DescriptionText text={troop.description} />

@@ -1,0 +1,1 @@
+ALTER TABLE "troops" ADD COLUMN "is_unlockable" boolean DEFAULT false NOT NULL;

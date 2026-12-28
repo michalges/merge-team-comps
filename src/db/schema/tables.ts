@@ -41,6 +41,7 @@ export const troops = pgTable("troops", {
   imageUrl: text("image_url").notNull(),
 
   isHidden: boolean("is_hidden").notNull().default(false),
+  isUnlockable: boolean("is_unlockable").notNull().default(false),
 });
 
 export const combinations = pgTable(
